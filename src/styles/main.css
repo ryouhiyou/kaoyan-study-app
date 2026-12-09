@@ -15,6 +15,8 @@
   --purple-soft: rgba(124, 58, 237, 0.10);
   --red: #EF4444;
   --red-soft: rgba(239, 68, 68, 0.10);
+  --teal: #0D9488;
+  --teal-soft: rgba(13, 148, 136, 0.12);
   --code-bg: #EFF2F7;
   --shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
   --tabbar-h: 60px;
@@ -37,6 +39,8 @@ html.dark {
   --purple-soft: rgba(167, 139, 250, 0.16);
   --red: #F87171;
   --red-soft: rgba(248, 113, 113, 0.16);
+  --teal: #2DD4BF;
+  --teal-soft: rgba(45, 212, 191, 0.15);
   --code-bg: #0B1120;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
@@ -118,27 +122,63 @@ code {
   white-space: nowrap;
 }
 
-.stepper-row {
+/* Compact Merged Today Header */
+.today-header { margin-bottom: 14px; }
+.today-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
 }
-.step-chip {
-  border: none;
-  background: var(--card);
-  border: 1px solid var(--border);
+.date-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.date-arrow {
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
-  padding: 6px 13px;
-  font-size: 13px;
-  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--card);
   color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   box-shadow: var(--shadow);
 }
-.step-chip:disabled { opacity: 0.35; cursor: default; }
-.step-chip:active:not(:disabled) { transform: scale(0.96); }
+.date-arrow:disabled { opacity: 0.3; cursor: default; }
+.date-arrow:active:not(:disabled) { transform: scale(0.92); }
+.date-title-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.today-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 6px 0 8px;
+}
+.today-hairline {
+  height: 3px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.today-hairline-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
 
 .progress-line {
   background: var(--card);
@@ -236,6 +276,7 @@ html.dark .circle-chk { border-color: #475569; }
 .tag-catch { background: var(--amber-soft); color: var(--amber); }
 .tag-vid { background: var(--primary-soft); color: var(--primary); }
 .tag-hw { background: var(--green-soft); color: var(--green); }
+.tag-concept { background: var(--teal-soft); color: var(--teal); }
 .time-hint { font-size: 11.5px; color: var(--muted); font-weight: 500; }
 .enter-hint { font-size: 12px; color: var(--muted); margin-left: auto; font-weight: 700; }
 
@@ -267,53 +308,72 @@ html.dark .circle-chk { border-color: #475569; }
 .feel-btn.sel-ok { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 .feel-btn.sel-hard { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
 
-/* Evening Reflection Entry Card */
-.night-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 15px 16px;
+/* Card Footer Row for Calm Nightly Reflection */
+.card-footer-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  box-shadow: var(--shadow);
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
   cursor: pointer;
-  margin-bottom: 14px;
 }
-.night-card:active { transform: scale(0.985); }
+.card-footer-row:active { opacity: 0.72; }
 
-/* Flashcard Flip UI */
+/* KaTeX Math Typography */
+.katex { font-size: 1.02em; }
+.katex-block {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 2px;
+  margin: 4px 0;
+  -webkit-overflow-scrolling: touch;
+}
+.formula-line {
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+  line-height: 1.78;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+.formula-line:last-child { border-bottom: none; padding-bottom: 2px; }
+.formula-line:first-child { padding-top: 2px; }
+
+/* Flashcard & Concept Discrimination UI */
+.seg-control.seg-3 { grid-template-columns: repeat(3, 1fr); }
 .flashcard {
   background: var(--card);
   border-radius: 22px;
   padding: 20px 18px;
   box-shadow: var(--shadow);
-  min-height: 250px;
+  min-height: 220px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  cursor: pointer;
   margin-bottom: 14px;
 }
+.flashcard.clickable { cursor: pointer; }
 .flash-q {
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 700;
-  line-height: 1.55;
+  line-height: 1.65;
   margin: 14px 0;
 }
 .flash-ans-box {
   background: var(--card-soft);
   border-radius: 14px;
-  padding: 14px;
-  margin-top: 10px;
+  padding: 13px 14px;
+  margin-top: 8px;
   font-size: 14.5px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 .flash-sub {
   font-size: 12.5px;
   color: var(--muted);
-  margin-top: 8px;
+  margin-top: 9px;
+  line-height: 1.55;
 }
 .flash-actions {
   display: grid;
@@ -338,6 +398,35 @@ html.dark .circle-chk { border-color: #475569; }
   font-weight: 800;
   cursor: pointer;
 }
+.btn-true {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1.5px solid var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-false {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1.5px solid var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.verdict-banner {
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.verdict-banner.ok { background: var(--green-soft); color: var(--green); }
+.verdict-banner.bad { background: var(--red-soft); color: var(--red); }
 
 /* Task Detail & Reflection Chips */
 .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }

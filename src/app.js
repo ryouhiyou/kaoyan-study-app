@@ -4,6 +4,7 @@ import sample408Pack from './data/sample_408_pack.json';
 import { StudyDB } from './db/storage.js';
 import { localTodayStr } from './db/schema.js';
 import { DEFAULT_OTA_URL, applyOtaUrl, applyOtaZipFile, getOtaStatus, resetOtaBuiltin } from './ota.js';
+import { renderMathHtml, renderAnswerLines } from './mathRender.js';
 
 const db = new StudyDB();
 
@@ -16,18 +17,18 @@ let selectedDate = localTodayStr();
 let activeView = 'today';
 let todaySubpage = ''; // '', 'formulas', 'detail', 'reflection'
 let detailStepField = '';
+let detailTab = 'guide'; // 'guide' | 'formulas'
 let calendarTab = 'month';
 let calMonth = '';
 let meSubpage = '';
 let themeMode = 'auto';
 
-// Flashcard session state
+// Flashcard & concept quiz session state
 let fcQueue = [];
 let fcIndex = 0;
 let fcFlipped = false;
-
-// Task mastery local session checkboxes
-let detailMastery = { s1: false, s2: false, blocker: '' };
+let fcMode = 'mix'; // 'mix' | 'formula' | 'concept'
+let fcChoice = null; // null | true | false
 
 const BLOCKER_CHIPS = [
   '公式忘了',
@@ -57,6 +58,26 @@ function renderMd(s) {
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return out;
+}
+
+function cleanTodayTaskText(field, rawText) {
+  if (field === 'step_review') {
+    return '公式 + 概念辨析抽背（建议 6 题）';
+  }
+  let txt = String(rawText || '');
+  for (const prefix of [
+    '`02.基础精讲`: ', '`02 线代 / 01 基础精讲`: ', '`01 基础精讲`: ', '`08.强化剪辑版`: ',
+    '`02 线代 / 04 强化剪辑版`: ', '`04 强化剪辑版`: ', '`04.保100分系列`: ',
+    '`03.基础习题`: ', '`05 强化习题`: ', '`09 强化习题`: ', '`05.月考模考`: ',
+    '`06.基础阶段小测`: ', '`03.基础小测`: ', '`01.导学班会`: ',
+  ]) {
+    txt = txt.replaceAll(prefix, '');
+  }
+  txt = txt.replace(/`/g, '').trim();
+  let out = esc(txt);
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\*([^*]+)\*/g, '<span style="color:var(--muted);font-size:13px">$1</span>');
   return out;
 }
 
@@ -173,7 +194,7 @@ function getVisibleSteps(task, log) {
         field: 'step_video',
         tagClass: 'tag-hw',
         tag: task.kind === 'rest' ? '休整' : '假期',
-        mins: task.homework_text ? '1.5小时' : '全天',
+        mins: task.homework_text ? '1.5h' : '全天',
         text: task.homework_text ? `${task.main_text} · ${task.homework_text}` : task.main_text,
         checked: !!log.step_video || !!log.done,
       },
@@ -185,7 +206,7 @@ function getVisibleSteps(task, log) {
       field: 'step_review',
       tagClass: 'tag-rev',
       tag: '复习',
-      mins: '20分 · 点进抽背',
+      mins: '20分',
       text: task.review_text,
       checked: !!log.step_review,
     });
@@ -195,7 +216,7 @@ function getVisibleSteps(task, log) {
       field: 'step_catchup',
       tagClass: 'tag-catch',
       tag: '补刷',
-      mins: '35分 · 点进吃透',
+      mins: '35分',
       text: task.catchup_text,
       checked: !!log.step_catchup,
     });
@@ -204,7 +225,7 @@ function getVisibleSteps(task, log) {
     field: 'step_video',
     tagClass: 'tag-vid',
     tag: task.kind === 'exam' ? '模考' : '网课',
-    mins: task.kind === 'exam' ? '2~3小时' : task.catchup_text ? '65分 · 点进指南' : '85分 · 点进指南',
+    mins: task.kind === 'exam' ? '2~3h' : task.catchup_text ? '65分' : '85分',
     text: task.main_text,
     checked: !!log.step_video,
   });
@@ -213,7 +234,7 @@ function getVisibleSteps(task, log) {
       field: 'step_hw',
       tagClass: 'tag-hw',
       tag: '作业',
-      mins: task.catchup_text ? '55分 · 点进吃透' : '70分 · 点进吃透',
+      mins: task.catchup_text ? '55分' : '70分',
       text: task.homework_text,
       checked: !!log.step_hw,
     });
@@ -221,19 +242,22 @@ function getVisibleSteps(task, log) {
   return steps;
 }
 
-async function openFlashcardSession(task, allowExtra = false) {
+async function openFlashcardSession(task, allowExtra = false, mode = fcMode) {
+  fcMode = mode || 'mix';
   const unlocked = getUnlockedChapters(task.date);
   const res = await db.getDueFormulas(
     task.date,
     task.subject_id,
     unlocked,
     task.chapter_id,
-    5,
-    allowExtra
+    6,
+    allowExtra,
+    fcMode
   );
   fcQueue = res.items;
   fcIndex = 0;
   fcFlipped = false;
+  fcChoice = null;
   todaySubpage = 'formulas';
   renderSubjectBar();
   await renderTodayView();
@@ -243,29 +267,49 @@ async function renderFormulaSubpage(el, task) {
   const unlocked = getUnlockedChapters(task.date);
   const chCount = unlocked.length;
 
+  const modeSegHtml = `
+    <div class="seg-control seg-3">
+      <button class="seg-btn${fcMode === 'mix' ? ' active' : ''}" data-fcmode="mix">混合</button>
+      <button class="seg-btn${fcMode === 'formula' ? ' active' : ''}" data-fcmode="formula">公式</button>
+      <button class="seg-btn${fcMode === 'concept' ? ' active' : ''}" data-fcmode="concept">辨析</button>
+    </div>
+  `;
+
+  const bindModeButtons = () => {
+    el.querySelectorAll('[data-fcmode]').forEach((b) => {
+      b.onclick = async () => {
+        haptic();
+        await openFlashcardSession(task, false, b.dataset.fcmode);
+      };
+    });
+  };
+
   if (!fcQueue.length) {
+    const modeTitle = fcMode === 'concept' ? '概念辨析' : fcMode === 'formula' ? '必会公式' : '公式与概念辨析';
     el.innerHTML = `
       <div class="subpage-bar">
         <button class="back-btn" id="fcBackBtn">‹ 返回</button>
-        <div class="subpage-title">必会公式滚动抽背</div>
+        <div class="subpage-title">滚动抽背</div>
       </div>
+      ${modeSegHtml}
       <div class="card" style="text-align:center;padding:28px 18px">
-        <div style="font-size:34px;margin-bottom:8px">🎉</div>
-        <div style="font-size:17px;font-weight:800;margin-bottom:6px">今日到期必会公式已全部过关！</div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">已解锁 ${chCount} 章公式库，系统会按 3天 / 7天 / 15天 自动安排下次滚动抽背。</div>
+        <div style="font-size:32px;margin-bottom:8px">🎉</div>
+        <div style="font-size:17px;font-weight:800;margin-bottom:6px">当前${modeTitle}已全部过关</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">已解锁前 ${chCount} 章知识库，系统按 3 / 7 / 15 / 30 天滚动巩固。</div>
         <div class="btn-row" style="justify-content:center">
-          <button class="btn-primary" id="fcExtraBtn">+ 再随机抽 5 张巩固</button>
+          <button class="btn-primary" id="fcExtraBtn">+ 再来一组（6题）</button>
           <button class="btn-soft" id="fcDoneBackBtn">完成并返回</button>
         </div>
       </div>
     `;
+    bindModeButtons();
     document.getElementById('fcBackBtn').onclick = () => {
       todaySubpage = '';
       renderAll();
     };
     document.getElementById('fcExtraBtn').onclick = async () => {
       haptic();
-      await openFlashcardSession(task, true);
+      await openFlashcardSession(task, true, fcMode);
     };
     document.getElementById('fcDoneBackBtn').onclick = async () => {
       haptic();
@@ -283,44 +327,126 @@ async function renderFormulaSubpage(el, task) {
   }
 
   const card = fcQueue[fcIndex];
+  const isConcept = card.card_type === 'concept';
+  const pct = Math.round(((fcIndex + 1) * 100) / fcQueue.length);
+
+  if (isConcept) {
+    const truth = card.is_true === 1;
+    const answered = fcChoice !== null;
+    const isRight = answered && fcChoice === truth;
+
+    el.innerHTML = `
+      <div class="subpage-bar">
+        <button class="back-btn" id="fcBackBtn">‹ 返回</button>
+        <div class="subpage-title">概念辨析 &amp; 公式 (${fcIndex + 1}/${fcQueue.length})</div>
+      </div>
+      ${modeSegHtml}
+
+      <div class="today-hairline" style="margin-bottom:14px">
+        <div class="today-hairline-fill" style="width:${pct}%;background:var(--teal)"></div>
+      </div>
+
+      <div class="flashcard">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span class="tag tag-concept">概念辨析 · 判断正误</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:600">${renderMathHtml(card.title)}</span>
+          </div>
+          <div class="flash-q">${renderMathHtml(card.prompt)}</div>
+        </div>
+        ${
+          answered
+            ? `
+          <div>
+            <div class="verdict-banner ${isRight ? 'ok' : 'bad'}">
+              ${isRight ? '✓ 判断正确！' : `✕ 判断有误 · 正确答案：${truth ? '正确 ✓' : '错误 ✕'}`}
+            </div>
+            <div class="flash-ans-box">
+              ${renderAnswerLines(card.answer)}
+              ${card.condition_text ? `<div class="flash-sub">✅ <b>边界条件：</b>${renderMathHtml(card.condition_text)}</div>` : ''}
+              ${card.pitfall_text ? `<div class="flash-sub" style="color:var(--amber)">⚠️ <b>常见误区：</b>${renderMathHtml(card.pitfall_text)}</div>` : ''}
+            </div>
+          </div>
+        `
+            : `<div style="text-align:center;color:var(--muted);font-size:13px;padding:12px 0">先想出反例或依据，再判断下列命题真假</div>`
+        }
+      </div>
+
+      ${
+        answered
+          ? `<button class="btn-primary" style="width:100%;min-height:48px" id="fcNextConceptBtn">${fcIndex + 1 < fcQueue.length ? '下一题 ›' : '完成本组 ›'}</button>`
+          : `
+        <div class="flash-actions">
+          <button class="btn-true" id="fcTrueBtn">✓ 正确</button>
+          <button class="btn-false" id="fcFalseBtn">✕ 错误</button>
+        </div>
+      `
+      }
+    `;
+
+    bindModeButtons();
+    document.getElementById('fcBackBtn').onclick = () => {
+      todaySubpage = '';
+      renderAll();
+    };
+    if (!answered) {
+      document.getElementById('fcTrueBtn').onclick = () => {
+        haptic();
+        fcChoice = true;
+        renderFormulaSubpage(el, task);
+      };
+      document.getElementById('fcFalseBtn').onclick = () => {
+        haptic();
+        fcChoice = false;
+        renderFormulaSubpage(el, task);
+      };
+    } else {
+      document.getElementById('fcNextConceptBtn').onclick = async () => {
+        haptic();
+        await db.rateFormula(card.id, isRight, task.date);
+        await advanceFlashcard(el, task);
+      };
+    }
+    return;
+  }
+
+  // Formula flashcard
   el.innerHTML = `
     <div class="subpage-bar">
       <button class="back-btn" id="fcBackBtn">‹ 返回</button>
-      <div class="subpage-title">必会公式抽背 (${fcIndex + 1} / ${fcQueue.length})</div>
+      <div class="subpage-title">公式 &amp; 辨析抽背 (${fcIndex + 1}/${fcQueue.length})</div>
+    </div>
+    ${modeSegHtml}
+
+    <div class="today-hairline" style="margin-bottom:14px">
+      <div class="today-hairline-fill" style="width:${pct}%;background:var(--purple)"></div>
     </div>
 
-    <div class="progress-line">
-      <div class="progress-top">
-        <span>已解锁范围：前 ${chCount} 章必会库</span>
-        <span style="color:var(--purple)">${card.title}</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" style="width:${Math.round(((fcIndex + 1) * 100) / fcQueue.length)}%;background:var(--purple)"></div></div>
-    </div>
-
-    <div class="flashcard" id="flashFlipBox">
+    <div class="flashcard clickable" id="flashFlipBox">
       <div>
-        <span class="tag tag-rev">${esc(card.title)}</span>
-        <div class="flash-q">${esc(card.prompt)}</div>
+        <span class="tag tag-rev">必会公式 · ${renderMathHtml(card.title)}</span>
+        <div class="flash-q">${renderMathHtml(card.prompt)}</div>
       </div>
       ${
         fcFlipped
           ? `
         <div class="flash-ans-box">
-          <div style="font-weight:700;margin-bottom:6px">${esc(card.answer)}</div>
-          ${card.condition_text ? `<div class="flash-sub">✅ <b>适用条件：</b>${esc(card.condition_text)}</div>` : ''}
-          ${card.pitfall_text ? `<div class="flash-sub" style="color:var(--amber)">⚠️ <b>高频坑点：</b>${esc(card.pitfall_text)}</div>` : ''}
+          ${renderAnswerLines(card.answer)}
+          ${card.condition_text ? `<div class="flash-sub">✅ <b>适用条件：</b>${renderMathHtml(card.condition_text)}</div>` : ''}
+          ${card.pitfall_text ? `<div class="flash-sub" style="color:var(--amber)">⚠️ <b>高频坑点：</b>${renderMathHtml(card.pitfall_text)}</div>` : ''}
         </div>
       `
-          : `<div style="text-align:center;color:var(--muted);font-size:13px;padding:18px 0">先在脑中或草稿纸默写出来，再点击卡片翻面核对 ▾</div>`
+          : `<div style="text-align:center;color:var(--muted);font-size:13px;padding:18px 0">先在脑中或草稿纸默写，再轻触卡片翻面核对 ▾</div>`
       }
     </div>
 
     <div class="flash-actions">
-      <button class="btn-again" id="fcAgainBtn">再巩固（明天再背）</button>
-      <button class="btn-known" id="fcKnownBtn">记牢了（3~15天后见）</button>
+      <button class="btn-again" id="fcAgainBtn">再巩固（明天）</button>
+      <button class="btn-known" id="fcKnownBtn">记牢了</button>
     </div>
   `;
 
+  bindModeButtons();
   document.getElementById('fcBackBtn').onclick = () => {
     todaySubpage = '';
     renderAll();
@@ -330,40 +456,117 @@ async function renderFormulaSubpage(el, task) {
     fcFlipped = !fcFlipped;
     renderFormulaSubpage(el, task);
   };
-
-  const handleRate = async (remembered) => {
+  document.getElementById('fcAgainBtn').onclick = async () => {
     haptic();
-    await db.rateFormula(card.id, remembered, task.date);
-    if (fcIndex + 1 < fcQueue.length) {
-      fcIndex++;
-      fcFlipped = false;
-      await renderFormulaSubpage(el, task);
-    } else {
-      fcQueue = [];
-      const cur = logMap.get(task.id) || {};
-      const patch = { step_review: 1 };
-      const sim = { ...cur, ...patch };
-      patch.done = getVisibleSteps(task, sim).every((s) => s.checked) ? 1 : 0;
-      logMap.set(task.id, await db.upsertTaskLog(task.id, patch));
-      showToast('今日必会公式抽背完成！已自动勾选复习');
-      await renderFormulaSubpage(el, task);
-    }
+    await db.rateFormula(card.id, false, task.date);
+    await advanceFlashcard(el, task);
   };
+  document.getElementById('fcKnownBtn').onclick = async () => {
+    haptic();
+    await db.rateFormula(card.id, true, task.date);
+    await advanceFlashcard(el, task);
+  };
+}
 
-  document.getElementById('fcAgainBtn').onclick = () => handleRate(false);
-  document.getElementById('fcKnownBtn').onclick = () => handleRate(true);
+async function advanceFlashcard(el, task) {
+  if (fcIndex + 1 < fcQueue.length) {
+    fcIndex++;
+    fcFlipped = false;
+    fcChoice = null;
+    await renderFormulaSubpage(el, task);
+  } else {
+    fcQueue = [];
+    fcFlipped = false;
+    fcChoice = null;
+    const cur = logMap.get(task.id) || {};
+    const patch = { step_review: 1 };
+    const sim = { ...cur, ...patch };
+    patch.done = getVisibleSteps(task, sim).every((s) => s.checked) ? 1 : 0;
+    logMap.set(task.id, await db.upsertTaskLog(task.id, patch));
+    showToast('本组抽背完成，已自动勾选今日复习');
+    await renderFormulaSubpage(el, task);
+  }
 }
 
 async function renderDetailSubpage(el, task) {
   const guide = chapterGuides[task.chapter_id] || null;
   const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chForms = allForms.filter((f) => f.chapter_id === task.chapter_id);
+  const chCards = allForms.filter((f) => f.chapter_id === task.chapter_id);
+  const chFormulas = chCards.filter((f) => (f.card_type || 'formula') !== 'concept');
+  const chConcepts = chCards.filter((f) => f.card_type === 'concept');
   const log = logMap.get(task.id) || {};
   const isCatchup = detailStepField === 'step_catchup';
   const isHw = detailStepField === 'step_hw';
-  const title = isCatchup ? '补刷任务吃透指南' : isHw ? '今日作业吃透指南' : '网课核心吃透指南';
+  const title = isCatchup ? '补刷任务指南' : isHw ? '今日作业指南' : '网课吃透指南';
   const taskBody = isCatchup ? task.catchup_text : isHw ? task.homework_text : task.main_text;
   const stepDone = !!log[detailStepField];
+
+  let tabBody = '';
+  if (detailTab === 'guide') {
+    tabBody = guide
+      ? `
+        <div class="card">
+          <div class="card-head"><span class="card-label">本章考法与第一反应</span></div>
+          <div style="font-size:13.5px;color:var(--muted);margin-bottom:12px">${renderMathHtml(guide.summary)}</div>
+          ${(guide.archetypes || [])
+            .map(
+              (a) => `
+            <div class="archetype-box">
+              <div style="font-weight:800;font-size:14px;margin-bottom:4px">📌 ${renderMathHtml(a.name)}</div>
+              <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:6px">${renderMathHtml(a.trigger)}</div>
+              <div style="font-size:12.5px;color:var(--muted);line-height:1.65">${(a.steps || []).map((s) => renderMathHtml(s)).join('<br>')}</div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `
+      : '<div class="card" style="color:var(--muted);font-size:13.5px">本章聚焦真题/讲义原题独立重算，保证不跳步、算到最终结果。</div>';
+  } else {
+    tabBody = `
+      ${
+        chFormulas.length
+          ? `
+        <div class="card">
+          <div class="card-head"><span class="card-label">本章必会公式（${chFormulas.length}条）</span></div>
+          ${chFormulas
+            .map(
+              (f) => `
+            <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
+              <div style="font-weight:800;margin-bottom:4px">${renderMathHtml(f.title)}</div>
+              ${renderAnswerLines(f.answer)}
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `
+          : ''
+      }
+      ${
+        chConcepts.length
+          ? `
+        <div class="card">
+          <div class="card-head"><span class="card-label">本章易错概念辨析（${chConcepts.length}道）</span></div>
+          ${chConcepts
+            .map(
+              (c) => `
+            <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
+              <div style="margin-bottom:4px">
+                <span class="tag ${c.is_true === 1 ? 'tag-hw' : 'tag-catch'}">${c.is_true === 1 ? '正确' : '错误'}</span>
+                <span style="font-weight:700;margin-left:4px">${renderMathHtml(c.prompt)}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--muted);line-height:1.6">${renderMathHtml(c.answer)}</div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `
+          : ''
+      }
+    `;
+  }
 
   el.innerHTML = `
     <div class="subpage-bar">
@@ -376,94 +579,29 @@ async function renderDetailSubpage(el, task) {
         <span class="card-label">${esc(task.subphase)}</span>
         ${stepDone ? '<span class="done-badge">已完成</span>' : ''}
       </div>
-      <div style="font-size:15.5px;font-weight:700;margin-bottom:6px">${renderMd(taskBody)}</div>
-      ${task.tip_text ? `<div style="font-size:13px;color:var(--muted)">🎯 ${renderMd(task.tip_text)}</div>` : ''}
-    </div>
-
-    ${
-      guide
-        ? `
-      <div class="card">
-        <div class="card-head"><span class="card-label">本章必考母题与第一反应口诀</span></div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:10px">${esc(guide.summary)}</div>
-        ${(guide.archetypes || [])
-          .map(
-            (a) => `
-          <div class="archetype-box">
-            <div style="font-weight:800;font-size:14px;margin-bottom:4px">📌 ${esc(a.name)}</div>
-            <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:6px">第一反应：${esc(a.trigger)}</div>
-            <div style="font-size:12.5px;color:var(--muted)">${(a.steps || []).map((s) => esc(s)).join('<br>')}</div>
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-    `
-        : ''
-    }
-
-    <div class="card">
-      <div class="card-head"><span class="card-label">三步吃透自检（防“看懂一算就错”）</span></div>
-      <div class="todo-item${detailMastery.s1 ? ' done' : ''}" id="ms1Row">
-        <button class="circle-chk${detailMastery.s1 ? ' done' : ''}">${detailMastery.s1 ? '✓' : ''}</button>
-        <div class="todo-body"><div class="todo-text">① 盖住解析，亲手写出每道题的第 1 步切入点</div></div>
-      </div>
-      <div class="todo-item${detailMastery.s2 ? ' done' : ''}" id="ms2Row">
-        <button class="circle-chk${detailMastery.s2 ? ' done' : ''}">${detailMastery.s2 ? '✓' : ''}</button>
-        <div class="todo-body"><div class="todo-text">② 不跳步、不心算，独立算到最终结果再对答案</div></div>
-      </div>
-      <div style="margin-top:8px">
-        <div style="font-size:12.5px;color:var(--muted);font-weight:600">③ 若有做错，最主要是哪类卡点？</div>
-        <div class="chip-wrap">
-          ${BLOCKER_CHIPS.slice(0, 4)
-            .map((c) => `<button class="choice-chip${detailMastery.blocker === c ? ' active' : ''}" data-dt-blk="${esc(c)}">${esc(c)}</button>`)
-            .join('')}
-        </div>
-      </div>
-      <button class="btn-primary" style="width:100%;margin-top:14px" id="dtCompleteBtn">
+      <div style="font-size:15px;font-weight:700;line-height:1.6;margin-bottom:6px">${renderMathHtml(taskBody)}</div>
+      ${task.tip_text ? `<div style="font-size:13px;color:var(--muted);margin-bottom:12px">🎯 ${renderMathHtml(task.tip_text)}</div>` : ''}
+      <button class="btn-primary" style="width:100%" id="dtCompleteBtn">
         ${stepDone ? '已完成（点击返回今日）' : '完成本项并自动勾选'}
       </button>
     </div>
 
-    ${
-      chForms.length
-        ? `
-      <div class="card">
-        <div class="card-head"><span class="card-label">本章必会公式速查（${chForms.length}条）</span></div>
-        ${chForms
-          .map(
-            (f) => `
-          <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
-            <div style="font-weight:700">${esc(f.title)}</div>
-            <div style="color:var(--muted);margin-top:2px">${esc(f.answer)}</div>
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-    `
-        : ''
-    }
+    <div class="seg-control">
+      <button class="seg-btn${detailTab === 'guide' ? ' active' : ''}" data-dtab="guide">破题思路</button>
+      <button class="seg-btn${detailTab === 'formulas' ? ' active' : ''}" data-dtab="formulas">本章速查 (${chCards.length})</button>
+    </div>
+
+    ${tabBody}
   `;
 
   document.getElementById('dtBackBtn').onclick = () => {
     todaySubpage = '';
     renderAll();
   };
-  document.getElementById('ms1Row').onclick = () => {
-    haptic();
-    detailMastery.s1 = !detailMastery.s1;
-    renderDetailSubpage(el, task);
-  };
-  document.getElementById('ms2Row').onclick = () => {
-    haptic();
-    detailMastery.s2 = !detailMastery.s2;
-    renderDetailSubpage(el, task);
-  };
-  el.querySelectorAll('[data-dt-blk]').forEach((b) => {
+  el.querySelectorAll('[data-dtab]').forEach((b) => {
     b.onclick = () => {
       haptic();
-      detailMastery.blocker = detailMastery.blocker === b.dataset.dtBlk ? '' : b.dataset.dtBlk;
+      detailTab = b.dataset.dtab;
       renderDetailSubpage(el, task);
     };
   });
@@ -484,7 +622,8 @@ async function renderDetailSubpage(el, task) {
 async function renderReflectionSubpage(el, task) {
   const guide = chapterGuides[task.chapter_id] || { recallPrompts: ['能不看讲义复述今天核心解题步骤吗？'] };
   const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chForms = allForms.filter((f) => f.chapter_id === task.chapter_id).slice(0, 2);
+  const chFormulasOnly = allForms.filter((f) => f.chapter_id === task.chapter_id && (f.card_type || 'formula') !== 'concept');
+  const chForms = chFormulasOnly.slice(0, 2);
   const existing = await db.getReflection(task.subject_id, task.date);
   const log = logMap.get(task.id) || {};
 
@@ -519,7 +658,7 @@ async function renderReflectionSubpage(el, task) {
           const st = feynman[p.key] || '';
           return `
             <div class="feynman-row">
-              <div style="font-size:14px;font-weight:600">${esc(p.text)}</div>
+              <div style="font-size:14px;font-weight:600;line-height:1.55">${renderMathHtml(p.text)}</div>
               <div class="feynman-btns">
                 <button class="${st === 'pass' ? 'sel-pass' : ''}" data-fk="${esc(p.key)}" data-fv="pass">✓ 讲得出</button>
                 <button class="${st === 'miss' ? 'sel-miss' : ''}" data-fk="${esc(p.key)}" data-fv="miss" data-fid="${esc(p.formulaId || '')}">↻ 明早抽背</button>
@@ -655,32 +794,31 @@ async function renderTodayView() {
   const isActualToday = selectedDate === localTodayStr();
 
   el.innerHTML = `
-    <div class="page-head">
-      <div>
-        <div class="head-title">${formatCnDate(selectedDate)} ${task.weekday}</div>
-        <div class="head-sub">${esc(task.subphase)}${isActualToday ? ' · 今天' : ''}</div>
+    <div class="today-header">
+      <div class="today-top-row">
+        <div class="date-nav">
+          <button class="date-arrow" id="prevDayBtn" ${curIdx <= 0 ? 'disabled' : ''} aria-label="前一天">‹</button>
+          <button class="date-title-btn" id="goTodayBtn">${formatCnDate(selectedDate)} ${task.weekday}</button>
+          <button class="date-arrow" id="nextDayBtn" ${curIdx >= dates.length - 1 ? 'disabled' : ''} aria-label="后一天">›</button>
+        </div>
+        ${
+          isActualToday
+            ? `<span class="countdown-chip">${cdText}</span>`
+            : `<button class="countdown-chip" style="border:none;cursor:pointer" id="backTodayChip">回今天</button>`
+        }
       </div>
-      <span class="countdown-chip">${cdText}</span>
-    </div>
-
-    <div class="stepper-row">
-      <button class="step-chip" id="prevDayBtn" ${curIdx <= 0 ? 'disabled' : ''}>‹ 前一天</button>
-      <button class="step-chip" id="goTodayBtn">回到今天</button>
-      <button class="step-chip" id="nextDayBtn" ${curIdx >= dates.length - 1 ? 'disabled' : ''}>后一天 ›</button>
-    </div>
-
-    <div class="progress-line">
-      <div class="progress-top">
-        <span>今日完成 ${doneItems}/${totalItems} 项</span>
-        <span style="color:var(--primary)">连续打卡 ${streak} 天</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="today-sub">${esc(task.subphase)} · 完成 ${doneItems}/${totalItems} · 连续 ${streak} 天</div>
+      <div class="today-hairline"><div class="today-hairline-fill" style="width:${pct}%"></div></div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <span class="card-label">今日待办清单（点左边勾，点右边进详情）</span>
-        ${task.kind === 'exam' ? '<span class="exam-badge">月考 / 模考日</span>' : ''}
+        <span class="card-label">今日任务</span>
+        ${
+          task.kind === 'exam'
+            ? '<span class="exam-badge">月考 / 模考日</span>'
+            : `<span style="font-size:12px;font-weight:700;color:var(--primary)">${pct}%</span>`
+        }
       </div>
 
       ${dueReviews
@@ -691,7 +829,7 @@ async function renderTodayView() {
               <button class="circle-chk${rDone ? ' done' : ''}" aria-label="勾选巩固">${rDone ? '✓' : ''}</button>
               <div class="todo-body">
                 <div class="todo-meta">
-                  <span class="tag tag-catch">额外巩固</span>
+                  <span class="tag tag-catch">巩固</span>
                   <span class="time-hint">15分</span>
                 </div>
                 <div class="todo-text">${esc(r.title)}</div>
@@ -712,7 +850,7 @@ async function renderTodayView() {
                 <span class="time-hint">${st.mins}</span>
                 ${task.kind === 'study' || task.kind === 'exam' ? '<span class="enter-hint">›</span>' : ''}
               </div>
-              <div class="todo-text">${renderMd(st.text)}</div>
+              <div class="todo-text">${cleanTodayTaskText(st.field, st.text)}</div>
             </div>
           </div>
         `
@@ -722,32 +860,14 @@ async function renderTodayView() {
       ${
         task.kind === 'study' || task.kind === 'exam'
           ? `
-        <div class="feeling-row">
-          <span class="feeling-label">今天学完感觉</span>
-          <div class="feeling-pills">
-            <button class="feel-btn${log.difficulty === 'easy' ? ' sel-easy' : ''}" data-feel="easy">轻松</button>
-            <button class="feel-btn${log.difficulty === 'ok' ? ' sel-ok' : ''}" data-feel="ok">刚好</button>
-            <button class="feel-btn${log.difficulty === 'hard' ? ' sel-hard' : ''}" data-feel="hard">有点难</button>
-          </div>
+        <div class="card-footer-row" id="openNightReflect">
+          <div style="font-weight:700;font-size:14px">🌙 晚间 3 分钟复盘</div>
+          ${todayRef ? '<span class="done-badge">已完成</span>' : '<span style="font-size:12.5px;color:var(--muted);font-weight:600">费曼自检 · 归因 ›</span>'}
         </div>
       `
           : ''
       }
     </div>
-
-    ${
-      task.kind === 'study' || task.kind === 'exam'
-        ? `
-      <div class="night-card" id="openNightReflect">
-        <div>
-          <div style="font-weight:800;font-size:15px">🌙 晚间 3 分钟引导复盘</div>
-          <div style="font-size:12.5px;color:var(--muted);margin-top:2px">费曼自检 + 卡点归因 + 明日预告</div>
-        </div>
-        ${todayRef ? '<span class="done-badge">已完成</span>' : '<span class="exam-badge">待复盘 ›</span>'}
-      </div>
-    `
-        : ''
-    }
   `;
 
   document.getElementById('prevDayBtn').onclick = () => {
@@ -766,13 +886,16 @@ async function renderTodayView() {
       renderTodayView();
     }
   };
-  document.getElementById('goTodayBtn').onclick = () => {
+  const jumpToday = () => {
     haptic();
     selectedDate = localTodayStr();
     clampSelectedDate();
     calMonth = selectedDate.slice(0, 7);
     renderTodayView();
   };
+  document.getElementById('goTodayBtn').onclick = jumpToday;
+  const backTodayChip = document.getElementById('backTodayChip');
+  if (backTodayChip) backTodayChip.onclick = jumpToday;
 
   el.querySelectorAll('[data-chk-field]').forEach((btn) => {
     btn.onclick = async (e) => {
@@ -801,10 +924,10 @@ async function renderTodayView() {
       haptic();
       const field = body.dataset.openField;
       if (field === 'step_review') {
-        await openFlashcardSession(task, false);
+        await openFlashcardSession(task, false, 'mix');
       } else {
         detailStepField = field;
-        detailMastery = { s1: false, s2: false, blocker: '' };
+        detailTab = 'guide';
         todaySubpage = 'detail';
         renderSubjectBar();
         await renderTodayView();
@@ -816,18 +939,6 @@ async function renderTodayView() {
     row.onclick = async () => {
       haptic();
       await db.toggleReviewItemDone(row.dataset.revToggle);
-      renderTodayView();
-    };
-  });
-
-  el.querySelectorAll('[data-feel]').forEach((btn) => {
-    btn.onclick = async () => {
-      haptic();
-      const val = btn.dataset.feel;
-      const cur = logMap.get(task.id)?.difficulty || '';
-      const next = cur === val ? '' : val;
-      logMap.set(task.id, await db.setTaskDifficulty(task, next));
-      if (next === 'hard') showToast('已自动安排 3 天后和 7 天后巩固复习');
       renderTodayView();
     };
   });
@@ -1084,7 +1195,7 @@ async function renderMeView() {
           try { blks = JSON.parse(r.blockers_json || '[]'); } catch (e) {}
           return `
             <div class="card">
-              <div class="card-head"><span style="font-weight:800">${esc(r.date)}</span><span class="badge">${blks.length ? esc(blks.join(' · ')) : '无明显卡点'}</span></div>
+              <div class="card-head"><span style="font-weight:800">${esc(r.date)}</span><span class="tag tag-rev">${blks.length ? esc(blks.join(' · ')) : '无明显卡点'}</span></div>
               ${r.takeaway ? `<div style="font-size:13.5px">${esc(r.takeaway)}</div>` : '<div style="font-size:12.5px;color:var(--muted)">已完成费曼自检</div>'}
             </div>
           `;
@@ -1099,7 +1210,7 @@ async function renderMeView() {
       <div class="card">
         <div class="card-head">
           <span class="card-label">版本状态</span>
-          <span class="done-badge">底座 v${esc(st.appVersion || '3.0')} · ${st.mode === 'ota' ? '已启用热更新包' : st.mode === 'web' ? '网页预览' : '内置兜底包'}</span>
+          <span class="done-badge">界面包 v3.1 · 底座 v${esc(st.appVersion || '3.0')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置兜底包'}</span>
         </div>
         <div style="font-size:13px;color:var(--muted)">以后改界面、加复盘或调整计划，无需再重编和重装 APK，3 秒更新生效（SQLite 数据不丢失）。</div>
       </div>

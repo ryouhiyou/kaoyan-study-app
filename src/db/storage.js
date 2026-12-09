@@ -43,6 +43,8 @@ class SQLiteBackend {
     for (const stmt of [
       "ALTER TABLE daily_tasks ADD COLUMN review_text TEXT DEFAULT '';",
       "ALTER TABLE task_logs ADD COLUMN difficulty TEXT DEFAULT '';",
+      "ALTER TABLE formulas ADD COLUMN card_type TEXT DEFAULT 'formula';",
+      "ALTER TABLE formulas ADD COLUMN is_true INTEGER DEFAULT -1;",
     ]) {
       try {
         await this.db.execute(stmt);
@@ -329,6 +331,8 @@ export class StudyDB {
         id: String(f.id),
         subject_id: sid,
         chapter_id: String(f.chapterId || ''),
+        card_type: String(f.cardType || 'formula'),
+        is_true: f.cardType === 'concept' ? (f.isTrue ? 1 : 0) : -1,
         title: String(f.title || ''),
         prompt: String(f.prompt || ''),
         answer: String(f.answer || ''),
@@ -525,7 +529,15 @@ export class StudyDB {
       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   }
 
-  async getDueFormulas(dateStr, subjectId, unlockedChapterIds, currentChapterId = '', limit = 5, allowExtra = false) {
+  async getDueFormulas(
+    dateStr,
+    subjectId,
+    unlockedChapterIds,
+    currentChapterId = '',
+    limit = 6,
+    allowExtra = false,
+    mode = 'mix'
+  ) {
     const [allForms, progRows] = await Promise.all([
       this.getSubjectFormulas(subjectId),
       this.backend.getAll('formula_progress'),
@@ -534,44 +546,85 @@ export class StudyDB {
     const unlockedSet = new Set(unlockedChapterIds);
     const pool = allForms.filter((f) => unlockedSet.has(f.chapter_id));
 
-    const due = [];
-    const unseen = [];
-    const future = [];
-
-    for (const f of pool) {
-      const p = progMap.get(f.id);
-      if (!p) {
-        unseen.push({ ...f, _prog: null });
-      } else if (p.next_due_date <= dateStr) {
-        due.push({ ...f, _prog: p });
-      } else {
-        future.push({ ...f, _prog: p });
+    const classify = (items) => {
+      const due = [];
+      const unseen = [];
+      const future = [];
+      for (const f of items) {
+        const p = progMap.get(f.id);
+        if (!p) {
+          unseen.push({ ...f, _prog: null });
+        } else if (p.next_due_date <= dateStr) {
+          due.push({ ...f, _prog: p });
+        } else {
+          future.push({ ...f, _prog: p });
+        }
       }
-    }
+      due.sort(
+        (a, b) =>
+          (a._prog.stage || 0) - (b._prog.stage || 0) ||
+          a._prog.next_due_date.localeCompare(b._prog.next_due_date)
+      );
+      unseen.sort((a, b) => {
+        const aCur = a.chapter_id === currentChapterId ? 0 : 1;
+        const bCur = b.chapter_id === currentChapterId ? 0 : 1;
+        return aCur - bCur || (a.sort_order || 0) - (b.sort_order || 0);
+      });
+      future.sort((a, b) => a._prog.next_due_date.localeCompare(b._prog.next_due_date));
+      const ordered = [...due, ...unseen, ...(allowExtra ? future : [])];
+      return { due, unseen, ordered };
+    };
 
-    due.sort(
-      (a, b) =>
-        (a._prog.stage || 0) - (b._prog.stage || 0) ||
-        a._prog.next_due_date.localeCompare(b._prog.next_due_date)
-    );
-    // Prioritize current chapter in unseen formulas
-    unseen.sort((a, b) => {
-      const aCur = a.chapter_id === currentChapterId ? 0 : 1;
-      const bCur = b.chapter_id === currentChapterId ? 0 : 1;
-      return aCur - bCur || (a.sort_order || 0) - (b.sort_order || 0);
-    });
-    future.sort((a, b) => a._prog.next_due_date.localeCompare(b._prog.next_due_date));
+    const formulaPool = pool.filter((f) => (f.card_type || 'formula') !== 'concept');
+    const conceptPool = pool.filter((f) => f.card_type === 'concept');
 
-    const picked = [...due, ...unseen];
-    if (allowExtra && picked.length < limit) {
-      picked.push(...future);
+    let picked = [];
+    let dueCount = 0;
+    let unseenCount = 0;
+
+    if (mode === 'formula') {
+      const res = classify(formulaPool);
+      picked = res.ordered.slice(0, limit);
+      dueCount = res.due.length;
+      unseenCount = res.unseen.length;
+    } else if (mode === 'concept') {
+      const res = classify(conceptPool);
+      picked = res.ordered.slice(0, limit);
+      dueCount = res.due.length;
+      unseenCount = res.unseen.length;
+    } else {
+      const fRes = classify(formulaPool);
+      const cRes = classify(conceptPool);
+      dueCount = fRes.due.length + cRes.due.length;
+      unseenCount = fRes.unseen.length + cRes.unseen.length;
+
+      const fTarget = Math.ceil(limit / 2);
+      const cTarget = Math.floor(limit / 2);
+      const fSlice = fRes.ordered.slice(0, fTarget);
+      const cSlice = cRes.ordered.slice(0, cTarget);
+
+      // Interleave [formula, concept, formula, concept, ...]
+      const maxPair = Math.max(fSlice.length, cSlice.length);
+      for (let i = 0; i < maxPair; i++) {
+        if (i < fSlice.length) picked.push(fSlice[i]);
+        if (i < cSlice.length) picked.push(cSlice[i]);
+      }
+
+      // Backfill if one bucket had fewer available cards than target
+      if (picked.length < limit) {
+        const usedIds = new Set(picked.map((x) => x.id));
+        const extra = [...fRes.ordered, ...cRes.ordered].filter((x) => !usedIds.has(x.id));
+        picked.push(...extra.slice(0, limit - picked.length));
+      }
     }
 
     return {
       items: picked.slice(0, limit),
       totalUnlocked: pool.length,
-      dueCount: due.length,
-      unseenCount: unseen.length,
+      formulaCount: formulaPool.length,
+      conceptCount: conceptPool.length,
+      dueCount,
+      unseenCount,
     };
   }
 

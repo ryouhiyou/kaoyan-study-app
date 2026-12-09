@@ -4,7 +4,7 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
-    assetsInlineLimit: 100000000,
+    assetsInlineLimit: 4096,
     emptyOutDir: true
   }
 });
