@@ -1,0 +1,15 @@
+{
+	"appId": "com.kaoyan.studyplanner",
+	"appName": "考研自查计划",
+	"webDir": "dist",
+	"android": {
+		"allowMixedContent": false
+	},
+	"plugins": {
+		"CapacitorSQLite": {
+			"iosDatabaseLocation": "Library/CapacitorDatabase",
+			"iosIsEncryption": false,
+			"androidIsEncryption": false
+		}
+	}
+}
