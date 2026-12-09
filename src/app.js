@@ -18,11 +18,11 @@ let selectedDate = localTodayStr();
 let activeView = 'today';
 let todaySubpage = ''; // '', 'formulas', 'detail', 'reflection'
 let detailStepField = '';
-let detailTab = 'guide'; // 'guide' | 'formulas'
 let calendarTab = 'month';
 let calMonth = '';
 let meSubpage = '';
 let themeMode = 'auto';
+let lastBackTs = 0;
 
 // Review session state (strictly separated: recent/rolling × concept/formula, no mixed mode)
 let rvScope = 'recent'; // 'recent' | 'rolling'
@@ -606,8 +606,7 @@ async function renderDetailSubpage(el, task) {
     return;
   }
 
-  // Homework detail view with 2-tab switch (Guide / Unlocked Chapter Reference)
-  const guide = chapterGuides[task.chapter_id] || null;
+  // Homework detail view (clean task card + unlocked chapter formulas & concepts only)
   const allForms = await db.getSubjectFormulas(task.subject_id);
   const chAll = allForms.filter((f) => f.chapter_id === task.chapter_id);
   const chCards = chAll.filter((f) => !f.unlock_date || f.unlock_date <= task.date);
@@ -615,82 +614,10 @@ async function renderDetailSubpage(el, task) {
   const chFormulas = chCards.filter((f) => (f.card_type || 'formula') !== 'concept');
   const chConcepts = chCards.filter((f) => f.card_type === 'concept');
 
-  let tabBody = '';
-  if (detailTab === 'guide') {
-    tabBody = guide
-      ? `
-        <div class="card">
-          <div class="card-head"><span class="card-label">本章破题第一反应</span></div>
-          <div style="font-size:13.5px;color:var(--muted);margin-bottom:12px">${renderMathHtml(guide.summary)}</div>
-          ${(guide.archetypes || [])
-            .map(
-              (a) => `
-            <div class="archetype-box">
-              <div style="font-weight:800;font-size:14px;margin-bottom:4px">📌 ${renderMathHtml(a.name)}</div>
-              <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:6px">${renderMathHtml(a.trigger)}</div>
-              <div style="font-size:12.5px;color:var(--muted);line-height:1.65">${(a.steps || []).map((s) => renderMathHtml(s)).join('<br>')}</div>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      `
-      : '<div class="card" style="color:var(--muted);font-size:13.5px">独立重算每道题并算到最终结果，遇到卡壳做标记，晚上写入错题反思本。</div>';
-  } else {
-    tabBody = `
-      ${
-        chFormulas.length
-          ? `
-        <div class="card">
-          <div class="card-head"><span class="card-label">本章已学公式（${chFormulas.length}条）</span></div>
-          ${chFormulas
-            .map(
-              (f) => `
-            <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
-              <div style="font-weight:800;margin-bottom:4px">${renderMathHtml(f.title)}</div>
-              ${renderAnswerLines(f.answer)}
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      `
-          : ''
-      }
-      ${
-        chConcepts.length
-          ? `
-        <div class="card">
-          <div class="card-head"><span class="card-label">本章已学定义辨析（${chConcepts.length}道）</span></div>
-          ${chConcepts
-            .map(
-              (c) => `
-            <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
-              <div style="margin-bottom:4px">
-                <span class="tag ${c.is_true === 1 ? 'tag-hw' : 'tag-catch'}">${c.is_true === 1 ? '正确' : '错误'}</span>
-                <span style="font-weight:700;margin-left:4px">${renderMathHtml(c.prompt)}</span>
-              </div>
-              <div style="font-size:12.5px;color:var(--muted);line-height:1.6">${renderMathHtml(c.answer)}</div>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      `
-          : ''
-      }
-      ${
-        hiddenChCount > 0
-          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节卡片，将随听课进度自动解锁</div>`
-          : ''
-      }
-    `;
-  }
-
   el.innerHTML = `
     <div class="subpage-bar">
       <button class="back-btn" id="dtBackBtn">‹ 返回</button>
-      <div class="subpage-title">今日作业指南</div>
+      <div class="subpage-title">今日作业</div>
     </div>
 
     <div class="card">
@@ -709,25 +636,58 @@ async function renderDetailSubpage(el, task) {
       </button>
     </div>
 
-    <div class="seg-control">
-      <button class="seg-btn${detailTab === 'guide' ? ' active' : ''}" data-dtab="guide">破题思路</button>
-      <button class="seg-btn${detailTab === 'formulas' ? ' active' : ''}" data-dtab="formulas">本章已学速查 (${chCards.length})</button>
-    </div>
-
-    ${tabBody}
+    ${
+      chFormulas.length
+        ? `
+      <div class="card">
+        <div class="card-head"><span class="card-label">本章已学公式（${chFormulas.length}条）</span></div>
+        ${chFormulas
+          .map(
+            (f) => `
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
+            <div style="font-weight:800;margin-bottom:4px">${renderMathHtml(f.title)}</div>
+            ${renderAnswerLines(f.answer)}
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    `
+        : ''
+    }
+    ${
+      chConcepts.length
+        ? `
+      <div class="card">
+        <div class="card-head"><span class="card-label">本章已学定义辨析（${chConcepts.length}道）</span></div>
+        ${chConcepts
+          .map(
+            (c) => `
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
+            <div style="margin-bottom:4px">
+              <span class="tag ${c.is_true === 1 ? 'tag-hw' : 'tag-catch'}">${c.is_true === 1 ? '正确' : '错误'}</span>
+              <span style="font-weight:700;margin-left:4px">${renderMathHtml(c.prompt)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);line-height:1.6">${renderMathHtml(c.answer)}</div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    `
+        : ''
+    }
+    ${
+      hiddenChCount > 0
+        ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节卡片，将随听课进度自动解锁</div>`
+        : ''
+    }
   `;
 
   document.getElementById('dtBackBtn').onclick = () => {
     todaySubpage = '';
     renderAll();
   };
-  el.querySelectorAll('[data-dtab]').forEach((b) => {
-    b.onclick = () => {
-      haptic();
-      detailTab = b.dataset.dtab;
-      renderDetailSubpage(el, task);
-    };
-  });
   document.getElementById('dtCompleteBtn').onclick = async () => {
     haptic();
     const cur = logMap.get(task.id) || {};
@@ -1135,7 +1095,6 @@ async function renderTodayView() {
         await openReviewSession(task, false, 'recent', 'concept');
       } else {
         detailStepField = field;
-        detailTab = 'guide';
         todaySubpage = 'detail';
         renderSubjectBar();
         await renderTodayView();
@@ -1358,7 +1317,7 @@ async function renderMeView() {
       </div>
 
       <div class="menu-group">
-        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.3 ›</span></button>
+        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.4 ›</span></button>
         <button class="menu-row" data-sub="subjects"><span class="menu-title">学科扩展（408 等）</span><span class="menu-right">${subjects.length} 科 ›</span></button>
         <button class="menu-row" data-sub="theme"><span class="menu-title">外观模式</span><span class="menu-right">${themeLabel} ›</span></button>
         <button class="menu-row" data-sub="backup"><span class="menu-title">数据备份与恢复</span><span class="menu-right">${db.storageMode} ›</span></button>
@@ -1445,7 +1404,7 @@ async function renderMeView() {
       <div class="card">
         <div class="card-head">
           <span class="card-label">版本状态</span>
-          <span class="done-badge">界面包 v3.3 · 底座 v${esc(st.appVersion || '3.3')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
+          <span class="done-badge">界面包 v3.4 · 底座 v${esc(st.appVersion || '3.4')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
         </div>
         <div style="font-size:13px;color:var(--muted)">以后改界面、加复盘或调整计划，无需再重编和重装 APK，3 秒更新生效（SQLite 数据不丢失）。</div>
       </div>
@@ -1889,18 +1848,43 @@ async function bootstrap() {
 }
 
 // Expose test hooks for automated full-screen DOM smoke verification
+function handleHardwareBack() {
+  if (activeView === 'today' && todaySubpage) {
+    todaySubpage = '';
+    renderAll();
+    return true;
+  }
+  if (activeView === 'me' && meSubpage) {
+    meSubpage = '';
+    renderAll();
+    return true;
+  }
+  if (activeView !== 'today') {
+    switchTab('today');
+    return true;
+  }
+  const now = Date.now();
+  if (now - lastBackTs < 2000) {
+    return false;
+  }
+  lastBackTs = now;
+  showToast('再滑一次退出应用');
+  return true;
+}
+
 if (typeof window !== 'undefined') {
+  window.__kaoyanHandleBack = handleHardwareBack;
   window.__kaoyanTest = {
     getReady: () => readyPromise,
     db,
     switchTab,
+    handleBack: handleHardwareBack,
     openReview: async (scope, type) => {
       const t = allTasks.find((x) => x.date === selectedDate);
       await openReviewSession(t, false, scope, type);
     },
-    openDetail: async (field, tab = 'guide') => {
+    openDetail: async (field) => {
       detailStepField = field;
-      detailTab = tab;
       todaySubpage = 'detail';
       await renderTodayView();
     },

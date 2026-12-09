@@ -6,6 +6,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -16,7 +17,7 @@ import com.getcapacitor.plugin.WebView;
 import java.io.File;
 
 public class MainActivity extends BridgeActivity {
-    private static final int NATIVE_APK_VERSION_CODE = 4;
+    private static final int NATIVE_APK_VERSION_CODE = 5;
     private static final String NATIVE_PREFS_NAME = "kaoyan_native_prefs";
     private static final String KEY_APK_VERSION = "apk_version_code";
 
@@ -56,6 +57,28 @@ public class MainActivity extends BridgeActivity {
             getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
             getBridge().getWebView().setBackgroundColor(bgColor);
         }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().evaluateJavascript(
+                        "(function(){ return typeof window.__kaoyanHandleBack === 'function' ? window.__kaoyanHandleBack() : false; })()",
+                        value -> {
+                            if (!"true".equals(value)) {
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                                setEnabled(true);
+                            }
+                        }
+                    );
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
     }
 
     /**

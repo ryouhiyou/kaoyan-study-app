@@ -33,7 +33,7 @@ public class OtaUpdaterPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("mode", active ? "ota" : "builtin");
         ret.put("path", active ? path : "");
-        ret.put("appVersion", "3.3");
+        ret.put("appVersion", "3.4");
         call.resolve(ret);
     }
 
@@ -107,7 +107,7 @@ public class OtaUpdaterPlugin extends Plugin {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(20000);
             conn.setReadTimeout(25000);
-            conn.setRequestProperty("User-Agent", "KaoyanStudyApp/3.3");
+            conn.setRequestProperty("User-Agent", "KaoyanStudyApp/3.4");
             int code = conn.getResponseCode();
             if (code == HttpURLConnection.HTTP_MOVED_TEMP
                     || code == HttpURLConnection.HTTP_MOVED_PERM
