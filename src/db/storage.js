@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
-import { DB_NAME, IDB_NAME, REVIEW_INTERVALS, SCHEMA_SQL, addDays } from './schema.js';
+import { DB_NAME, IDB_NAME, PACK_SEED_VERSION, SCHEMA_SQL, addDays, cleanTopicTitle } from './schema.js';
 
 const STORE_KEYS = {
   subjects: 'id',
@@ -29,6 +29,17 @@ class SQLiteBackend {
     }
     await this.db.open();
     await this.db.execute(SCHEMA_SQL);
+    // Safe column migrations for v1 -> v2 in-place upgrades
+    for (const stmt of [
+      "ALTER TABLE daily_tasks ADD COLUMN review_text TEXT DEFAULT '';",
+      "ALTER TABLE task_logs ADD COLUMN difficulty TEXT DEFAULT '';",
+    ]) {
+      try {
+        await this.db.execute(stmt);
+      } catch (e) {
+        // Column already exists
+      }
+    }
   }
 
   async getAll(table) {
@@ -74,8 +85,7 @@ class SQLiteBackend {
   }
 
   async clearAll() {
-    const tables = Object.keys(STORE_KEYS);
-    for (const t of tables) {
+    for (const t of Object.keys(STORE_KEYS)) {
       await this.db.execute(`DELETE FROM ${t};`);
     }
   }
@@ -239,8 +249,10 @@ export class StudyDB {
     }
 
     const existing = await this.backend.getOne('subjects', defaultMath2Pack.subject.id);
-    if (!existing) {
+    const seedVer = await this.getMeta('seed_version', '');
+    if (!existing || seedVer !== PACK_SEED_VERSION) {
       await this.importSubjectPack(defaultMath2Pack);
+      await this.setMeta('seed_version', PACK_SEED_VERSION);
     }
   }
 
@@ -260,10 +272,9 @@ export class StudyDB {
       daily_hours: Number(pack.subject.dailyHours || 2),
       exam_date: pack.subject.examDate || '2027-12-18',
       description: pack.subject.description || '',
-      meta_json: JSON.stringify({ schemaVersion: pack.schemaVersion || 1 }),
+      meta_json: JSON.stringify({ schemaVersion: pack.schemaVersion || 2 }),
     });
 
-    // Preserve manual_light & manual_note if chapter already exists
     const existingCh = await this.backend.getAll('chapters');
     const chMap = new Map(existingCh.map((c) => [c.id, c]));
     const chRows = pack.chapters.map((c, idx) => {
@@ -279,6 +290,8 @@ export class StudyDB {
     });
     await this.backend.upsertMany('chapters', chRows);
 
+    // Replace task definitions cleanly for this subject while keeping task_logs intact
+    await this.backend.removeWhereSubject('daily_tasks', sid);
     const taskRows = pack.tasks.map((t) => ({
       id: String(t.id || `${sid}:${t.date}`),
       subject_id: sid,
@@ -292,6 +305,7 @@ export class StudyDB {
       kind: t.kind || 'study',
       main_text: String(t.main || ''),
       catchup_text: String(t.catchup || ''),
+      review_text: String(t.review || ''),
       homework_text: String(t.homework || ''),
       tip_text: String(t.tip || ''),
     }));
@@ -337,9 +351,8 @@ export class StudyDB {
 
   async removeSubject(subjectId) {
     const tasks = await this.backend.getAll('daily_tasks');
-    const delTaskIds = tasks.filter((t) => t.subject_id === subjectId).map((t) => t.id);
-    for (const tid of delTaskIds) {
-      await this.backend.remove('task_logs', tid);
+    for (const t of tasks.filter((x) => x.subject_id === subjectId)) {
+      await this.backend.remove('task_logs', t.id);
     }
     await this.backend.removeWhereSubject('daily_tasks', subjectId);
     await this.backend.removeWhereSubject('chapters', subjectId);
@@ -370,9 +383,7 @@ export class StudyDB {
 
   async getTaskLogsMap() {
     const rows = await this.backend.getAll('task_logs');
-    const map = new Map();
-    for (const r of rows) map.set(r.task_id, r);
-    return map;
+    return new Map(rows.map((r) => [r.task_id, r]));
   }
 
   async upsertTaskLog(taskId, patch) {
@@ -385,6 +396,7 @@ export class StudyDB {
       done: 0,
       solved_total: 0,
       solved_correct: 0,
+      difficulty: '',
       reflection: '',
       updated_at: '',
     };
@@ -398,112 +410,62 @@ export class StudyDB {
     return next;
   }
 
-  async getChaptersWithStats(subjectId = 'all') {
-    const [chapters, tasks, logs] = await Promise.all([
-      this.backend.getAll('chapters'),
-      this.backend.getAll('daily_tasks'),
-      this.backend.getAll('task_logs'),
-    ]);
-    const logMap = new Map(logs.map((l) => [l.task_id, l]));
-    const chTotals = new Map();
-
-    for (const t of tasks) {
-      if (!t.chapter_id) continue;
-      const log = logMap.get(t.id);
-      if (!log) continue;
-      const tot = Number(log.solved_total || 0);
-      const cor = Number(log.solved_correct || 0);
-      if (tot > 0) {
-        const cur = chTotals.get(t.chapter_id) || { total: 0, correct: 0 };
-        cur.total += tot;
-        cur.correct += Math.min(cor, tot);
-        chTotals.set(t.chapter_id, cur);
+  async setTaskDifficulty(task, difficulty) {
+    const updated = await this.upsertTaskLog(task.id, { difficulty });
+    const id3 = `auto_${task.id}_3`;
+    const id7 = `auto_${task.id}_7`;
+    if (difficulty === 'hard') {
+      const topic = cleanTopicTitle(task.main_text);
+      const nowIso = new Date().toISOString();
+      await this.backend.upsertMany('review_queue', [
+        {
+          id: id3,
+          subject_id: task.subject_id,
+          chapter_id: task.chapter_id || '',
+          title: `巩固「${topic}」错题（第1轮加强）`,
+          source_date: task.date,
+          stage: 1,
+          next_due_date: addDays(task.date, 3),
+          status: 'active',
+          created_at: nowIso,
+        },
+        {
+          id: id7,
+          subject_id: task.subject_id,
+          chapter_id: task.chapter_id || '',
+          title: `巩固「${topic}」错题（第2轮加强）`,
+          source_date: task.date,
+          stage: 2,
+          next_due_date: addDays(task.date, 7),
+          status: 'active',
+          created_at: nowIso,
+        },
+      ]);
+    } else {
+      for (const rid of [id3, id7]) {
+        const cur = await this.backend.getOne('review_queue', rid);
+        if (cur && cur.status === 'active') {
+          await this.backend.remove('review_queue', rid);
+        }
       }
     }
-
-    const filtered = subjectId === 'all' ? chapters : chapters.filter((c) => c.subject_id === subjectId);
-    return filtered
-      .sort((a, b) => a.subject_id.localeCompare(b.subject_id) || a.sort_order - b.sort_order)
-      .map((c) => {
-        const stat = chTotals.get(c.id) || { total: 0, correct: 0 };
-        const autoAcc = stat.total > 0 ? Math.round((stat.correct * 100) / stat.total) : null;
-        const autoLight = autoAcc === null ? '' : autoAcc >= 80 ? 'g' : autoAcc >= 60 ? 'y' : 'r';
-        const effectiveLight = c.manual_light || autoLight;
-        return {
-          ...c,
-          solvedTotal: stat.total,
-          solvedCorrect: stat.correct,
-          autoAcc,
-          autoLight,
-          effectiveLight,
-        };
-      });
+    return updated;
   }
 
-  async updateChapterManual(chapterId, patch) {
-    const prev = await this.backend.getOne('chapters', chapterId);
-    if (!prev) return;
-    await this.backend.upsert('chapters', { ...prev, ...patch });
-  }
-
-  async getAllReviews(subjectId = 'all') {
+  async getDueReviews(dateStr, subjectId = 'all') {
     const rows = await this.backend.getAll('review_queue');
-    const filtered = subjectId === 'all' ? rows : rows.filter((r) => r.subject_id === subjectId);
-    return filtered.sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
+    return rows
+      .filter((r) => (subjectId === 'all' || r.subject_id === subjectId) && r.next_due_date <= dateStr && (r.status === 'active' || r.next_due_date === dateStr))
+      .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
   }
 
-  async getDueReviews(todayStr, subjectId = 'all') {
-    const all = await this.getAllReviews(subjectId);
-    return all.filter((r) => r.status === 'active' && r.next_due_date <= todayStr);
-  }
-
-  async addReviewItem({ subjectId, chapterId = '', title, sourceDate }) {
-    const id = `rev_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const row = {
-      id,
-      subject_id: subjectId,
-      chapter_id: chapterId,
-      title: title.trim(),
-      source_date: sourceDate,
-      stage: 0,
-      next_due_date: addDays(sourceDate, REVIEW_INTERVALS[0]),
-      status: 'active',
-      created_at: new Date().toISOString(),
-    };
-    await this.backend.upsert('review_queue', row);
-    return row;
-  }
-
-  async advanceReviewItem(id, mastered, todayStr) {
+  async toggleReviewItemDone(id) {
     const item = await this.backend.getOne('review_queue', id);
     if (!item) return null;
-    if (mastered) {
-      const nextStage = Number(item.stage || 0) + 1;
-      if (nextStage >= REVIEW_INTERVALS.length) {
-        const updated = { ...item, stage: nextStage, status: 'mastered' };
-        await this.backend.upsert('review_queue', updated);
-        return updated;
-      }
-      const updated = {
-        ...item,
-        stage: nextStage,
-        next_due_date: addDays(todayStr, REVIEW_INTERVALS[nextStage]),
-      };
-      await this.backend.upsert('review_queue', updated);
-      return updated;
-    } else {
-      const updated = {
-        ...item,
-        stage: 0,
-        next_due_date: addDays(todayStr, 1),
-      };
-      await this.backend.upsert('review_queue', updated);
-      return updated;
-    }
-  }
-
-  async deleteReviewItem(id) {
-    await this.backend.remove('review_queue', id);
+    const nextStatus = item.status === 'mastered' ? 'active' : 'mastered';
+    const next = { ...item, status: nextStatus };
+    await this.backend.upsert('review_queue', next);
+    return next;
   }
 
   async getExams(subjectId = 'all') {
@@ -531,7 +493,7 @@ export class StudyDB {
   }
 
   async exportFullBackup() {
-    const backup = { exportedAt: new Date().toISOString(), schemaVersion: 1, tables: {} };
+    const backup = { exportedAt: new Date().toISOString(), schemaVersion: 2, tables: {} };
     for (const t of Object.keys(STORE_KEYS)) {
       backup.tables[t] = await this.backend.getAll(t);
     }
@@ -554,5 +516,6 @@ export class StudyDB {
   async resetAll(defaultMath2Pack) {
     await this.backend.clearAll();
     await this.importSubjectPack(defaultMath2Pack);
+    await this.setMeta('seed_version', PACK_SEED_VERSION);
   }
 }

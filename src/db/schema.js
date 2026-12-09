@@ -1,6 +1,6 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
-export const REVIEW_INTERVALS = [1, 3, 7, 14];
+export const PACK_SEED_VERSION = 'v2.0';
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS subjects (
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS daily_tasks (
   kind TEXT DEFAULT 'study',
   main_text TEXT NOT NULL,
   catchup_text TEXT DEFAULT '',
+  review_text TEXT DEFAULT '',
   homework_text TEXT DEFAULT '',
   tip_text TEXT DEFAULT ''
 );
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS task_logs (
   done INTEGER DEFAULT 0,
   solved_total INTEGER DEFAULT 0,
   solved_correct INTEGER DEFAULT 0,
+  difficulty TEXT DEFAULT '',
   reflection TEXT DEFAULT '',
   updated_at TEXT
 );
@@ -107,4 +109,17 @@ export function localTodayStr() {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export function cleanTopicTitle(mainText) {
+  let txt = String(mainText || '').replace(/[`*]/g, '');
+  for (const prefix of [
+    '02.基础精讲:', '02 线代 / 01 基础精讲:', '01 基础精讲:', '08.强化剪辑版:',
+    '02 线代 / 04 强化剪辑版:', '04 强化剪辑版:', '04.保100分系列:',
+    '03.基础习题:', '05 强化习题:', '09 强化习题:', '05.月考模考:'
+  ]) {
+    txt = txt.replace(prefix, '');
+  }
+  txt = txt.replace(/\s*\([^)]*\)/g, '').trim();
+  return txt.length > 26 ? txt.slice(0, 25) + '…' : txt;
 }
