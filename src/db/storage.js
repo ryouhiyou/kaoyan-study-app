@@ -21,6 +21,7 @@ const STORE_KEYS = {
   formulas: 'id',
   formula_progress: 'formula_id',
   daily_reflections: 'id',
+  mistake_notes: 'id',
   app_meta: 'key',
 };
 
@@ -118,7 +119,7 @@ class IndexedDBBackend {
     }
     try {
       this.db = await new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 2);
+        const req = indexedDB.open(IDB_NAME, 3);
         req.onupgradeneeded = (e) => {
           const idb = e.target.result;
           for (const [store, keyPath] of Object.entries(STORE_KEYS)) {
@@ -396,6 +397,7 @@ export class StudyDB {
     await this.backend.removeWhereSubject('chapters', subjectId);
     await this.backend.removeWhereSubject('formulas', subjectId);
     await this.backend.removeWhereSubject('daily_reflections', subjectId);
+    await this.backend.removeWhereSubject('mistake_notes', subjectId);
     await this.backend.removeWhereSubject('review_queue', subjectId);
     await this.backend.removeWhereSubject('exam_records', subjectId);
     await this.backend.removeWhereSubject('checklists', subjectId);
@@ -641,6 +643,89 @@ export class StudyDB {
     };
   }
 
+  async getReviewBuckets(
+    dateStr,
+    subjectId,
+    unlockedChapterIds,
+    scope = 'recent',
+    cardType = 'concept',
+    limit = 6,
+    allowExtra = false
+  ) {
+    const [allForms, progRows] = await Promise.all([
+      this.getSubjectFormulas(subjectId),
+      this.backend.getAll('formula_progress'),
+    ]);
+    const progMap = new Map(progRows.map((p) => [p.formula_id, p]));
+    const unlockedSet = new Set(unlockedChapterIds);
+    const unlockedPool = allForms.filter((f) =>
+      f.unlock_date ? f.unlock_date <= dateStr : unlockedSet.has(f.chapter_id)
+    );
+
+    const cutoff = addDays(dateStr, -2);
+    let recentPool = unlockedPool.filter((f) => f.unlock_date && f.unlock_date >= cutoff);
+    if (!recentPool.length && unlockedPool.length) {
+      const distinctDates = [...new Set(unlockedPool.map((f) => f.unlock_date).filter(Boolean))].sort((a, b) =>
+        b.localeCompare(a)
+      );
+      if (distinctDates.length) {
+        const topDates = new Set(distinctDates.slice(0, 2));
+        recentPool = unlockedPool.filter((f) => f.unlock_date && topDates.has(f.unlock_date));
+      } else {
+        recentPool = unlockedPool.slice(0, Math.min(4, unlockedPool.length));
+      }
+    }
+    const recentIds = new Set(recentPool.map((f) => f.id));
+    const rollingPool = unlockedPool.filter((f) => !recentIds.has(f.id));
+
+    const targetPool = scope === 'rolling' ? rollingPool : recentPool;
+    const conceptCount = targetPool.filter((f) => f.card_type === 'concept').length;
+    const formulaCount = targetPool.filter((f) => (f.card_type || 'formula') !== 'concept').length;
+
+    const filtered = targetPool.filter((f) =>
+      cardType === 'concept' ? f.card_type === 'concept' : (f.card_type || 'formula') !== 'concept'
+    );
+
+    const due = [];
+    const unseen = [];
+    const future = [];
+    for (const f of filtered) {
+      const p = progMap.get(f.id);
+      if (!p) {
+        unseen.push({ ...f, _prog: null });
+      } else if (p.next_due_date <= dateStr) {
+        due.push({ ...f, _prog: p });
+      } else {
+        future.push({ ...f, _prog: p });
+      }
+    }
+
+    due.sort(
+      (a, b) =>
+        (a._prog.stage || 0) - (b._prog.stage || 0) ||
+        a._prog.next_due_date.localeCompare(b._prog.next_due_date)
+    );
+    unseen.sort((a, b) => {
+      if (scope === 'rolling') {
+        return (a.sort_order || 0) - (b.sort_order || 0);
+      }
+      const uDiff = (b.unlock_date || '').localeCompare(a.unlock_date || '');
+      return uDiff !== 0 ? uDiff : (a.sort_order || 0) - (b.sort_order || 0);
+    });
+    future.sort((a, b) => a._prog.next_due_date.localeCompare(b._prog.next_due_date));
+
+    const ordered = [...due, ...unseen, ...(allowExtra ? future : [])];
+    return {
+      items: ordered.slice(0, limit),
+      conceptCount,
+      formulaCount,
+      recentTotal: recentPool.length,
+      rollingTotal: rollingPool.length,
+      dueCount: due.length,
+      unseenCount: unseen.length,
+    };
+  }
+
   async rateFormula(formulaId, remembered, todayStr) {
     const prev = await this.backend.getOne('formula_progress', formulaId);
     if (remembered) {
@@ -702,6 +787,34 @@ export class StudyDB {
       .filter((r) => r.subject_id === subjectId)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, limit);
+  }
+
+  async addMistakeNote({ subjectId, chapterId, date, problemRef, reason, note }) {
+    const cleanNote = String(note || '').trim();
+    if (!cleanNote) throw new Error('反思内容不能为空');
+    const row = {
+      id: `mn_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      subject_id: subjectId,
+      chapter_id: String(chapterId || ''),
+      date: String(date),
+      problem_ref: String(problemRef || '').trim(),
+      reason: String(reason || '').trim(),
+      note: cleanNote,
+      created_at: new Date().toISOString(),
+    };
+    await this.backend.upsert('mistake_notes', row);
+    return row;
+  }
+
+  async getMistakeNotes(subjectId, dateStr = '') {
+    const rows = await this.backend.getAll('mistake_notes');
+    return rows
+      .filter((r) => r.subject_id === subjectId && (!dateStr || r.date === dateStr))
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''));
+  }
+
+  async deleteMistakeNote(id) {
+    await this.backend.remove('mistake_notes', id);
   }
 
   async getExams(subjectId = 'all') {

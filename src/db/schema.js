@@ -1,6 +1,6 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
-export const PACK_SEED_VERSION = 'v3.2';
+export const PACK_SEED_VERSION = 'v3.3';
 export const FORMULA_INTERVALS = [3, 7, 15, 30];
 
 export const SCHEMA_SQL = `
@@ -118,6 +118,17 @@ CREATE TABLE IF NOT EXISTS daily_reflections (
   blockers_json TEXT DEFAULT '[]',
   takeaway TEXT DEFAULT '',
   updated_at TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS mistake_notes (
+  id TEXT PRIMARY KEY,
+  subject_id TEXT NOT NULL,
+  chapter_id TEXT DEFAULT '',
+  date TEXT NOT NULL,
+  problem_ref TEXT DEFAULT '',
+  reason TEXT DEFAULT '',
+  note TEXT NOT NULL,
+  created_at TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS app_meta (

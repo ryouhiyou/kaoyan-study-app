@@ -839,7 +839,11 @@ def build_math2_pack() -> dict:
     unlock_overrides = {
         "f_c3_1": "2026-12-08",
         "f_c3_2": "2026-12-08",
+        "q_c3_4": "2026-12-08",
+        "q_c3_5": "2026-12-08",
         "f_c3_3": date_matching("27.高数3-1-3", "c3"),
+        "q_c3_6": date_matching("27.高数3-1-3", "c3"),
+        "q_c3_7": date_matching("27.高数3-1-3", "c3"),
         "f_c3_4": date_matching("29.3-3-1", "c3"),
         "f_c3_6": date_matching("29.3-3-1", "c3"),
         "q_c3_2": date_matching("29.3-3-1", "c3"),
@@ -943,7 +947,7 @@ def build_math2_pack() -> dict:
         all_cards.append(c)
 
     assert len(MATH2_FORMULAS) >= 68, f"Expected >=68 formulas, got {len(MATH2_FORMULAS)}"
-    assert len(MATH2_CONCEPTS) >= 34, f"Expected >=34 concepts, got {len(MATH2_CONCEPTS)}"
+    assert len(MATH2_CONCEPTS) >= 48, f"Expected >=48 concepts, got {len(MATH2_CONCEPTS)}"
     assert "27.高数3-1-3泰勒公式" in days[0]["main"], f"Expected Day 1 to start at 27.泰勒, got {days[0]['main']}"
     bad_sub = ("1A.", "1B.", "1C.", "2A.", "2B.", "2C.", "2D.", "3A.", "3B.", "4A.", "4B.", "4C.", "下半程", "前半", "后半")
     for d in days:
@@ -961,6 +965,7 @@ def build_math2_pack() -> dict:
         assert card.get("cardType") in ("formula", "concept"), f"Invalid cardType in {card['id']}"
         assert card.get("unlockDate"), f"Missing unlockDate in {card['id']}"
     assert card_by_id["f_c3_3"]["unlockDate"] == "2026-12-09"
+    assert card_by_id["q_c3_6"]["unlockDate"] == "2026-12-09"
     for future_id in ("f_c3_4", "f_c3_5", "q_c3_1", "q_c3_2"):
         assert card_by_id[future_id]["unlockDate"] > "2026-12-09", f"{future_id} unlocked too early!"
 

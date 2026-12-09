@@ -428,6 +428,82 @@ html.dark .circle-chk { border-color: #475569; }
 .verdict-banner.ok { background: var(--green-soft); color: var(--green); }
 .verdict-banner.bad { background: var(--red-soft); color: var(--red); }
 
+/* Secondary 2-way Pill Switch (Concept / Formula) */
+.pill-switch {
+  display: inline-flex;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.pill-switch-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pill-switch-btn.active {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.pill-switch-btn.active.is-formula {
+  background: var(--purple-soft);
+  color: var(--purple);
+}
+
+/* Inline Catchup Box inside Rolling Review */
+.catchup-inline-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.catchup-inline-card .todo-item {
+  padding: 4px 0 0;
+  border-bottom: none;
+}
+
+/* Mistake Reflection Item */
+.mistake-item {
+  background: var(--card-soft);
+  border-radius: 14px;
+  padding: 11px 12px;
+  margin-top: 10px;
+}
+.mistake-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.mistake-del {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.error-fallback-card {
+  background: var(--card);
+  border: 1px solid var(--red);
+  border-radius: 20px;
+  padding: 18px;
+  margin: 12px 0;
+  box-shadow: var(--shadow);
+}
+
 /* Task Detail & Reflection Chips */
 .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .choice-chip {
