@@ -1,6 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
-import { DB_NAME, IDB_NAME, PACK_SEED_VERSION, SCHEMA_SQL, addDays, cleanTopicTitle } from './schema.js';
+import {
+  DB_NAME,
+  FORMULA_INTERVALS,
+  IDB_NAME,
+  PACK_SEED_VERSION,
+  SCHEMA_SQL,
+  addDays,
+  cleanTopicTitle,
+} from './schema.js';
 
 const STORE_KEYS = {
   subjects: 'id',
@@ -10,6 +18,9 @@ const STORE_KEYS = {
   review_queue: 'id',
   exam_records: 'id',
   checklists: 'id',
+  formulas: 'id',
+  formula_progress: 'formula_id',
+  daily_reflections: 'id',
   app_meta: 'key',
 };
 
@@ -29,7 +40,6 @@ class SQLiteBackend {
     }
     await this.db.open();
     await this.db.execute(SCHEMA_SQL);
-    // Safe column migrations for v1 -> v2 in-place upgrades
     for (const stmt of [
       "ALTER TABLE daily_tasks ADD COLUMN review_text TEXT DEFAULT '';",
       "ALTER TABLE task_logs ADD COLUMN difficulty TEXT DEFAULT '';",
@@ -105,7 +115,7 @@ class IndexedDBBackend {
     }
     try {
       this.db = await new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
+        const req = indexedDB.open(IDB_NAME, 2);
         req.onupgradeneeded = (e) => {
           const idb = e.target.result;
           for (const [store, keyPath] of Object.entries(STORE_KEYS)) {
@@ -272,7 +282,10 @@ export class StudyDB {
       daily_hours: Number(pack.subject.dailyHours || 2),
       exam_date: pack.subject.examDate || '2027-12-18',
       description: pack.subject.description || '',
-      meta_json: JSON.stringify({ schemaVersion: pack.schemaVersion || 2 }),
+      meta_json: JSON.stringify({
+        schemaVersion: pack.schemaVersion || 3,
+        chapterGuides: pack.chapterGuides || {},
+      }),
     });
 
     const existingCh = await this.backend.getAll('chapters');
@@ -290,7 +303,6 @@ export class StudyDB {
     });
     await this.backend.upsertMany('chapters', chRows);
 
-    // Replace task definitions cleanly for this subject while keeping task_logs intact
     await this.backend.removeWhereSubject('daily_tasks', sid);
     const taskRows = pack.tasks.map((t) => ({
       id: String(t.id || `${sid}:${t.date}`),
@@ -310,6 +322,22 @@ export class StudyDB {
       tip_text: String(t.tip || ''),
     }));
     await this.backend.upsertMany('daily_tasks', taskRows);
+
+    if (Array.isArray(pack.formulas)) {
+      await this.backend.removeWhereSubject('formulas', sid);
+      const fRows = pack.formulas.map((f, idx) => ({
+        id: String(f.id),
+        subject_id: sid,
+        chapter_id: String(f.chapterId || ''),
+        title: String(f.title || ''),
+        prompt: String(f.prompt || ''),
+        answer: String(f.answer || ''),
+        condition_text: String(f.condition || ''),
+        pitfall_text: String(f.pitfall || ''),
+        sort_order: idx + 1,
+      }));
+      await this.backend.upsertMany('formulas', fRows);
+    }
 
     if (Array.isArray(pack.exams) && pack.exams.length) {
       const existingEx = await this.backend.getAll('exam_records');
@@ -354,8 +382,14 @@ export class StudyDB {
     for (const t of tasks.filter((x) => x.subject_id === subjectId)) {
       await this.backend.remove('task_logs', t.id);
     }
+    const forms = await this.backend.getAll('formulas');
+    for (const f of forms.filter((x) => x.subject_id === subjectId)) {
+      await this.backend.remove('formula_progress', f.id);
+    }
     await this.backend.removeWhereSubject('daily_tasks', subjectId);
     await this.backend.removeWhereSubject('chapters', subjectId);
+    await this.backend.removeWhereSubject('formulas', subjectId);
+    await this.backend.removeWhereSubject('daily_reflections', subjectId);
     await this.backend.removeWhereSubject('review_queue', subjectId);
     await this.backend.removeWhereSubject('exam_records', subjectId);
     await this.backend.removeWhereSubject('checklists', subjectId);
@@ -373,6 +407,17 @@ export class StudyDB {
 
   async getSubjects() {
     return this.backend.getAll('subjects');
+  }
+
+  async getChapterGuides(subjectId) {
+    const sub = await this.backend.getOne('subjects', subjectId);
+    if (!sub || !sub.meta_json) return {};
+    try {
+      const parsed = JSON.parse(sub.meta_json);
+      return parsed.chapterGuides || {};
+    } catch (e) {
+      return {};
+    }
   }
 
   async getAllTasks(subjectId = 'all') {
@@ -455,7 +500,12 @@ export class StudyDB {
   async getDueReviews(dateStr, subjectId = 'all') {
     const rows = await this.backend.getAll('review_queue');
     return rows
-      .filter((r) => (subjectId === 'all' || r.subject_id === subjectId) && r.next_due_date <= dateStr && (r.status === 'active' || r.next_due_date === dateStr))
+      .filter(
+        (r) =>
+          (subjectId === 'all' || r.subject_id === subjectId) &&
+          r.next_due_date <= dateStr &&
+          (r.status === 'active' || r.next_due_date === dateStr)
+      )
       .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
   }
 
@@ -466,6 +516,126 @@ export class StudyDB {
     const next = { ...item, status: nextStatus };
     await this.backend.upsert('review_queue', next);
     return next;
+  }
+
+  async getSubjectFormulas(subjectId) {
+    const rows = await this.backend.getAll('formulas');
+    return rows
+      .filter((r) => r.subject_id === subjectId)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  }
+
+  async getDueFormulas(dateStr, subjectId, unlockedChapterIds, currentChapterId = '', limit = 5, allowExtra = false) {
+    const [allForms, progRows] = await Promise.all([
+      this.getSubjectFormulas(subjectId),
+      this.backend.getAll('formula_progress'),
+    ]);
+    const progMap = new Map(progRows.map((p) => [p.formula_id, p]));
+    const unlockedSet = new Set(unlockedChapterIds);
+    const pool = allForms.filter((f) => unlockedSet.has(f.chapter_id));
+
+    const due = [];
+    const unseen = [];
+    const future = [];
+
+    for (const f of pool) {
+      const p = progMap.get(f.id);
+      if (!p) {
+        unseen.push({ ...f, _prog: null });
+      } else if (p.next_due_date <= dateStr) {
+        due.push({ ...f, _prog: p });
+      } else {
+        future.push({ ...f, _prog: p });
+      }
+    }
+
+    due.sort(
+      (a, b) =>
+        (a._prog.stage || 0) - (b._prog.stage || 0) ||
+        a._prog.next_due_date.localeCompare(b._prog.next_due_date)
+    );
+    // Prioritize current chapter in unseen formulas
+    unseen.sort((a, b) => {
+      const aCur = a.chapter_id === currentChapterId ? 0 : 1;
+      const bCur = b.chapter_id === currentChapterId ? 0 : 1;
+      return aCur - bCur || (a.sort_order || 0) - (b.sort_order || 0);
+    });
+    future.sort((a, b) => a._prog.next_due_date.localeCompare(b._prog.next_due_date));
+
+    const picked = [...due, ...unseen];
+    if (allowExtra && picked.length < limit) {
+      picked.push(...future);
+    }
+
+    return {
+      items: picked.slice(0, limit),
+      totalUnlocked: pool.length,
+      dueCount: due.length,
+      unseenCount: unseen.length,
+    };
+  }
+
+  async rateFormula(formulaId, remembered, todayStr) {
+    const prev = await this.backend.getOne('formula_progress', formulaId);
+    if (remembered) {
+      const curStage = prev ? Number(prev.stage || 0) : 0;
+      const interval = FORMULA_INTERVALS[Math.min(curStage, FORMULA_INTERVALS.length - 1)];
+      const nextStage = Math.min(curStage + 1, FORMULA_INTERVALS.length - 1);
+      const row = {
+        formula_id: formulaId,
+        stage: nextStage,
+        next_due_date: addDays(todayStr, interval),
+        last_reviewed: todayStr,
+      };
+      await this.backend.upsert('formula_progress', row);
+      return row;
+    } else {
+      const row = {
+        formula_id: formulaId,
+        stage: 0,
+        next_due_date: addDays(todayStr, 1),
+        last_reviewed: todayStr,
+      };
+      await this.backend.upsert('formula_progress', row);
+      return row;
+    }
+  }
+
+  async scheduleFormulaTomorrow(formulaId, todayStr) {
+    const row = {
+      formula_id: formulaId,
+      stage: 0,
+      next_due_date: addDays(todayStr, 1),
+      last_reviewed: todayStr,
+    };
+    await this.backend.upsert('formula_progress', row);
+    return row;
+  }
+
+  async getReflection(subjectId, dateStr) {
+    return this.backend.getOne('daily_reflections', `${subjectId}:${dateStr}`);
+  }
+
+  async saveReflection({ subjectId, date, feynman, blockers, takeaway }) {
+    const row = {
+      id: `${subjectId}:${date}`,
+      subject_id: subjectId,
+      date,
+      feynman_json: JSON.stringify(feynman || {}),
+      blockers_json: JSON.stringify(blockers || []),
+      takeaway: String(takeaway || ''),
+      updated_at: new Date().toISOString(),
+    };
+    await this.backend.upsert('daily_reflections', row);
+    return row;
+  }
+
+  async getRecentReflections(subjectId, limit = 7) {
+    const rows = await this.backend.getAll('daily_reflections');
+    return rows
+      .filter((r) => r.subject_id === subjectId)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, limit);
   }
 
   async getExams(subjectId = 'all') {
@@ -493,7 +663,7 @@ export class StudyDB {
   }
 
   async exportFullBackup() {
-    const backup = { exportedAt: new Date().toISOString(), schemaVersion: 2, tables: {} };
+    const backup = { exportedAt: new Date().toISOString(), schemaVersion: 3, tables: {} };
     for (const t of Object.keys(STORE_KEYS)) {
       backup.tables[t] = await this.backend.getAll(t);
     }

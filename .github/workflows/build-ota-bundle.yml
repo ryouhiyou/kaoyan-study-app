@@ -1,0 +1,46 @@
+name: Build OTA Web Bundle
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ota:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Package update.zip
+        run: python3 scripts/make_ota_zip.py
+
+      - name: Upload OTA zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaoyan-ota-update-zip
+          path: dist/update.zip
+          retention-days: 30
+
+      - name: Publish to ota-latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ota-latest >/dev/null 2>&1 || gh release create ota-latest --title "Latest OTA Web Bundle" --notes "3-second OTA bundle for v3.0+ APK"
+          gh release upload ota-latest dist/update.zip --clobber

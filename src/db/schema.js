@@ -1,6 +1,7 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
-export const PACK_SEED_VERSION = 'v2.0';
+export const PACK_SEED_VERSION = 'v3.0';
+export const FORMULA_INTERVALS = [3, 7, 15, 30];
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS subjects (
@@ -85,6 +86,35 @@ CREATE TABLE IF NOT EXISTS checklists (
   note TEXT DEFAULT '',
   done INTEGER DEFAULT 0,
   sort_order INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS formulas (
+  id TEXT PRIMARY KEY,
+  subject_id TEXT NOT NULL,
+  chapter_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  condition_text TEXT DEFAULT '',
+  pitfall_text TEXT DEFAULT '',
+  sort_order INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS formula_progress (
+  formula_id TEXT PRIMARY KEY,
+  stage INTEGER DEFAULT 0,
+  next_due_date TEXT NOT NULL,
+  last_reviewed TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS daily_reflections (
+  id TEXT PRIMARY KEY,
+  subject_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  feynman_json TEXT DEFAULT '{}',
+  blockers_json TEXT DEFAULT '[]',
+  takeaway TEXT DEFAULT '',
+  updated_at TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS app_meta (

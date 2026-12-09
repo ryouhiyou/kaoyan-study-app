@@ -8,6 +8,12 @@ import datetime as dt
 import json
 import re
 from pathlib import Path
+from math2_knowledge import (
+    MATH2_CHAPTER_GUIDES,
+    MATH2_FORMULAS,
+    SAMPLE_408_FORMULAS,
+    SAMPLE_408_GUIDES,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_MATH2 = ROOT / "src" / "data" / "math2_pack.json"
@@ -820,8 +826,15 @@ def build_math2_pack() -> dict:
         {"id": "math2:p9", "batch": "第三批 · 2027年7~9月底打", "name": "2010–2026数二逐年真题 + 赠送-数学答题卡.pdf(×18)", "note": "9月底必打纸质！10月起全真答题卡模考", "done": 0, "sortOrder": 9},
     ]
 
+    assert len(MATH2_FORMULAS) >= 60, f"Expected >=60 formulas, got {len(MATH2_FORMULAS)}"
+    for ch in chapters:
+        cid = ch["id"]
+        cnt = sum(1 for f in MATH2_FORMULAS if f["chapterId"] == cid)
+        assert cnt >= 3, f"Chapter {cid} has only {cnt} formulas"
+        assert cid in MATH2_CHAPTER_GUIDES, f"Missing chapterGuides for {cid}"
+
     return {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "subject": {
             "id": "math2",
             "name": "数学二",
@@ -834,6 +847,8 @@ def build_math2_pack() -> dict:
         "tasks": days,
         "exams": exams,
         "checklists": checklists,
+        "formulas": MATH2_FORMULAS,
+        "chapterGuides": MATH2_CHAPTER_GUIDES,
     }
 
 
@@ -900,7 +915,7 @@ def build_sample_408_pack() -> dict:
         cur += dt.timedelta(days=1)
 
     return {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "subject": {
             "id": "cs408",
             "name": "408专业课（示例包）",
@@ -919,6 +934,8 @@ def build_sample_408_pack() -> dict:
             {"id": "cs408:p1", "batch": "408一轮资料", "name": "王道《数据结构》单科书", "note": "优先刷选择+手写链表/树/图代码", "done": 0, "sortOrder": 1},
             {"id": "cs408:p2", "batch": "408一轮资料", "name": "王道《计组》《操作系统》《计网》单科书", "note": "随进度依次开启", "done": 0, "sortOrder": 2},
         ],
+        "formulas": SAMPLE_408_FORMULAS,
+        "chapterGuides": SAMPLE_408_GUIDES,
     }
 
 
@@ -928,7 +945,7 @@ def main():
     p408 = build_sample_408_pack()
     OUT_MATH2.write_text(json.dumps(m2, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     OUT_408.write_text(json.dumps(p408, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
-    print(f"Generated v2 math2_pack.json: {len(m2['tasks'])} days, {len(m2['chapters'])} chapters, {len(m2['exams'])} exams")
+    print(f"Generated v3 math2_pack.json: {len(m2['tasks'])} days, {len(m2['chapters'])} chapters, {len(m2['formulas'])} formulas")
     print(f"Generated v2 sample_408_pack.json: {len(p408['tasks'])} sample days")
 
 
