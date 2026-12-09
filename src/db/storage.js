@@ -45,6 +45,7 @@ class SQLiteBackend {
       "ALTER TABLE task_logs ADD COLUMN difficulty TEXT DEFAULT '';",
       "ALTER TABLE formulas ADD COLUMN card_type TEXT DEFAULT 'formula';",
       "ALTER TABLE formulas ADD COLUMN is_true INTEGER DEFAULT -1;",
+      "ALTER TABLE formulas ADD COLUMN unlock_date TEXT DEFAULT '';",
     ]) {
       try {
         await this.db.execute(stmt);
@@ -333,6 +334,7 @@ export class StudyDB {
         chapter_id: String(f.chapterId || ''),
         card_type: String(f.cardType || 'formula'),
         is_true: f.cardType === 'concept' ? (f.isTrue ? 1 : 0) : -1,
+        unlock_date: String(f.unlockDate || ''),
         title: String(f.title || ''),
         prompt: String(f.prompt || ''),
         answer: String(f.answer || ''),
@@ -411,6 +413,13 @@ export class StudyDB {
 
   async getSubjects() {
     return this.backend.getAll('subjects');
+  }
+
+  async getChapters(subjectId) {
+    const rows = await this.backend.getAll('chapters');
+    return rows
+      .filter((r) => r.subject_id === subjectId)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   }
 
   async getChapterGuides(subjectId) {
@@ -544,7 +553,9 @@ export class StudyDB {
     ]);
     const progMap = new Map(progRows.map((p) => [p.formula_id, p]));
     const unlockedSet = new Set(unlockedChapterIds);
-    const pool = allForms.filter((f) => unlockedSet.has(f.chapter_id));
+    const pool = allForms.filter((f) =>
+      f.unlock_date ? f.unlock_date <= dateStr : unlockedSet.has(f.chapter_id)
+    );
 
     const classify = (items) => {
       const due = [];
@@ -566,6 +577,8 @@ export class StudyDB {
           a._prog.next_due_date.localeCompare(b._prog.next_due_date)
       );
       unseen.sort((a, b) => {
+        const uDiff = (b.unlock_date || '').localeCompare(a.unlock_date || '');
+        if (uDiff !== 0) return uDiff;
         const aCur = a.chapter_id === currentChapterId ? 0 : 1;
         const bCur = b.chapter_id === currentChapterId ? 0 : 1;
         return aCur - bCur || (a.sort_order || 0) - (b.sort_order || 0);

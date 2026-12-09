@@ -1,6 +1,6 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
-export const PACK_SEED_VERSION = 'v3.1';
+export const PACK_SEED_VERSION = 'v3.2';
 export const FORMULA_INTERVALS = [3, 7, 15, 30];
 
 export const SCHEMA_SQL = `
@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS formulas (
   chapter_id TEXT NOT NULL,
   card_type TEXT DEFAULT 'formula',
   is_true INTEGER DEFAULT -1,
+  unlock_date TEXT DEFAULT '',
   title TEXT NOT NULL,
   prompt TEXT NOT NULL,
   answer TEXT NOT NULL,

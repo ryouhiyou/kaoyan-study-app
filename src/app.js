@@ -9,6 +9,7 @@ import { renderMathHtml, renderAnswerLines } from './mathRender.js';
 const db = new StudyDB();
 
 let subjects = [];
+let chaptersMap = new Map();
 let allTasks = [];
 let logMap = new Map();
 let chapterGuides = {};
@@ -63,7 +64,7 @@ function renderMd(s) {
 
 function cleanTodayTaskText(field, rawText) {
   if (field === 'step_review') {
-    return '公式 + 概念辨析抽背（建议 6 题）';
+    return '已学公式 + 概念辨析抽背（6 题）';
   }
   let txt = String(rawText || '');
   for (const prefix of [
@@ -74,7 +75,14 @@ function cleanTodayTaskText(field, rawText) {
   ]) {
     txt = txt.replaceAll(prefix, '');
   }
-  txt = txt.replace(/`/g, '').trim();
+  txt = txt.replace(/`/g, '');
+  // Strip verbose parenthetical boilerplate on the Today card (full text remains in Detail view)
+  txt = txt.replace(/（[^）]*(?:已写过|错题看|不看解析|整章学完)[^）]*）/g, '');
+  txt = txt.replace(/\*\([^)]*跳[^)]*\)\*/g, '');
+  // Turn "27.高数3-1-3泰勒公式" -> "27 泰勒公式" while preserving bare "56.8-1-1" -> "56 8-1-1"
+  txt = txt.replace(/\b(\d+(?:-\d+)?)\.(?:高数|线代)?\d+(?:[-_.]\d+)+\s*(?=[\u4e00-\u9fa5A-Za-z])/g, '$1 ');
+  txt = txt.replace(/\b(\d+(?:-\d+)?)\.(\d+(?:[-_.]\d+)+)/g, '$1 $2');
+  txt = txt.replace(/\s{2,}/g, ' ').trim();
   let out = esc(txt);
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/\*([^*]+)\*/g, '<span style="color:var(--muted);font-size:13px">$1</span>');
@@ -181,9 +189,16 @@ async function refreshCoreData() {
   if (!subjects.some((s) => s.id === activeSubjectId)) {
     activeSubjectId = subjects[0]?.id || 'math2';
   }
-  allTasks = await db.getAllTasks(activeSubjectId);
-  logMap = await db.getTaskLogsMap();
-  chapterGuides = await db.getChapterGuides(activeSubjectId);
+  const [chs, tasks, logs, guides] = await Promise.all([
+    db.getChapters(activeSubjectId),
+    db.getAllTasks(activeSubjectId),
+    db.getTaskLogsMap(),
+    db.getChapterGuides(activeSubjectId),
+  ]);
+  chaptersMap = new Map(chs.map((c) => [c.id, c]));
+  allTasks = tasks;
+  logMap = logs;
+  chapterGuides = guides;
   clampSelectedDate();
 }
 
@@ -265,7 +280,11 @@ async function openFlashcardSession(task, allowExtra = false, mode = fcMode) {
 
 async function renderFormulaSubpage(el, task) {
   const unlocked = getUnlockedChapters(task.date);
-  const chCount = unlocked.length;
+  const allForms = await db.getSubjectFormulas(task.subject_id);
+  const unlockedCount = allForms.filter((f) =>
+    f.unlock_date ? f.unlock_date <= task.date : unlocked.includes(f.chapter_id)
+  ).length;
+  const unlockSummary = `已学范围：截至 ${formatCnDate(task.date)}（共 ${unlockedCount} 张）`;
 
   const modeSegHtml = `
     <div class="seg-control seg-3">
@@ -295,7 +314,7 @@ async function renderFormulaSubpage(el, task) {
       <div class="card" style="text-align:center;padding:28px 18px">
         <div style="font-size:32px;margin-bottom:8px">🎉</div>
         <div style="font-size:17px;font-weight:800;margin-bottom:6px">当前${modeTitle}已全部过关</div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">已解锁前 ${chCount} 章知识库，系统按 3 / 7 / 15 / 30 天滚动巩固。</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">${unlockSummary}，按 3 / 7 / 15 / 30 天滚动巩固。</div>
         <div class="btn-row" style="justify-content:center">
           <button class="btn-primary" id="fcExtraBtn">+ 再来一组（6题）</button>
           <button class="btn-soft" id="fcDoneBackBtn">完成并返回</button>
@@ -491,7 +510,9 @@ async function advanceFlashcard(el, task) {
 async function renderDetailSubpage(el, task) {
   const guide = chapterGuides[task.chapter_id] || null;
   const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chCards = allForms.filter((f) => f.chapter_id === task.chapter_id);
+  const chAll = allForms.filter((f) => f.chapter_id === task.chapter_id);
+  const chCards = chAll.filter((f) => !f.unlock_date || f.unlock_date <= task.date);
+  const hiddenChCount = chAll.length - chCards.length;
   const chFormulas = chCards.filter((f) => (f.card_type || 'formula') !== 'concept');
   const chConcepts = chCards.filter((f) => f.card_type === 'concept');
   const log = logMap.get(task.id) || {};
@@ -565,6 +586,11 @@ async function renderDetailSubpage(el, task) {
       `
           : ''
       }
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   }
 
@@ -622,7 +648,14 @@ async function renderDetailSubpage(el, task) {
 async function renderReflectionSubpage(el, task) {
   const guide = chapterGuides[task.chapter_id] || { recallPrompts: ['能不看讲义复述今天核心解题步骤吗？'] };
   const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chFormulasOnly = allForms.filter((f) => f.chapter_id === task.chapter_id && (f.card_type || 'formula') !== 'concept');
+  const chFormulasOnly = allForms
+    .filter(
+      (f) =>
+        f.chapter_id === task.chapter_id &&
+        (f.card_type || 'formula') !== 'concept' &&
+        (!f.unlock_date || f.unlock_date <= task.date)
+    )
+    .sort((a, b) => (b.unlock_date || '').localeCompare(a.unlock_date || '') || (a.sort_order || 0) - (b.sort_order || 0));
   const chForms = chFormulasOnly.slice(0, 2);
   const existing = await db.getReflection(task.subject_id, task.date);
   const log = logMap.get(task.id) || {};
@@ -793,6 +826,9 @@ async function renderTodayView() {
   const cdText = diff > 0 ? `距考 ${diff} 天` : diff === 0 ? '今日上考场' : '已完考';
   const isActualToday = selectedDate === localTodayStr();
 
+  const chName = (chaptersMap.get(task.chapter_id)?.name || '').replace(/^(?:高数|线代)/, '');
+  const subParts = [task.subphase, chName, streak > 0 ? `连续 ${streak} 天` : ''].filter(Boolean);
+
   el.innerHTML = `
     <div class="today-header">
       <div class="today-top-row">
@@ -807,7 +843,7 @@ async function renderTodayView() {
             : `<button class="countdown-chip" style="border:none;cursor:pointer" id="backTodayChip">回今天</button>`
         }
       </div>
-      <div class="today-sub">${esc(task.subphase)} · 完成 ${doneItems}/${totalItems} · 连续 ${streak} 天</div>
+      <div class="today-sub">${esc(subParts.join(' · '))}</div>
       <div class="today-hairline"><div class="today-hairline-fill" style="width:${pct}%"></div></div>
     </div>
 
@@ -816,8 +852,8 @@ async function renderTodayView() {
         <span class="card-label">今日任务</span>
         ${
           task.kind === 'exam'
-            ? '<span class="exam-badge">月考 / 模考日</span>'
-            : `<span style="font-size:12px;font-weight:700;color:var(--primary)">${pct}%</span>`
+            ? '<span class="exam-badge">月考日</span>'
+            : `<span style="font-size:12px;font-weight:700;color:var(--primary)">${doneItems}/${totalItems}</span>`
         }
       </div>
 
@@ -1034,6 +1070,11 @@ function renderCalendarView() {
       `
           : ''
       }
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else {
     const phases = [...new Set(allTasks.map((t) => t.phase))].sort((a, b) => a - b);
@@ -1201,6 +1242,11 @@ async function renderMeView() {
           `;
         })
         .join('')}
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'ota') {
     title = '界面与计划热更新';
@@ -1210,7 +1256,7 @@ async function renderMeView() {
       <div class="card">
         <div class="card-head">
           <span class="card-label">版本状态</span>
-          <span class="done-badge">界面包 v3.1 · 底座 v${esc(st.appVersion || '3.0')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置兜底包'}</span>
+          <span class="done-badge">界面包 v3.2 · 底座 v${esc(st.appVersion || '3.0')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置兜底包'}</span>
         </div>
         <div style="font-size:13px;color:var(--muted)">以后改界面、加复盘或调整计划，无需再重编和重装 APK，3 秒更新生效（SQLite 数据不丢失）。</div>
       </div>
@@ -1232,6 +1278,11 @@ async function renderMeView() {
           <button class="btn-danger" id="otaRollbackBtn">恢复内置兜底版本</button>
         </div>
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'exams') {
     title = '月考成绩记录';
@@ -1252,6 +1303,11 @@ async function renderMeView() {
           )
           .join('')}
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'prints') {
     title = '打印与资料清单';
@@ -1279,6 +1335,11 @@ async function renderMeView() {
           })
           .join('')}
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'tips') {
     title = '数二避坑指南';
@@ -1299,6 +1360,11 @@ async function renderMeView() {
           • 资料原则：所有<code>板书</code>、<code>答案解析</code>、<code>做题本</code>全部看电子版，基础阶段不硬磕《1000题》。
         </div>
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'subjects') {
     title = '学科扩展（408 等）';
@@ -1322,6 +1388,11 @@ async function renderMeView() {
           <input type="file" id="packFileInput" accept=".json,application/json" style="display:none">
         </div>
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'theme') {
     title = '外观模式';
@@ -1342,6 +1413,11 @@ async function renderMeView() {
           )
           .join('')}
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   } else if (meSubpage === 'backup') {
     title = '数据备份与恢复';
@@ -1362,6 +1438,11 @@ async function renderMeView() {
       <div class="card">
         <button class="btn-danger" style="width:100%" id="resetAllBtn">重置全部本地数据库</button>
       </div>
+      ${
+        hiddenChCount > 0
+          ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节公式，将随后续听课日期自动解锁</div>`
+          : ''
+      }
     `;
   }
 

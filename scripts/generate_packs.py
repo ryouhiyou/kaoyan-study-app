@@ -22,10 +22,10 @@ OUT_408 = ROOT / "src" / "data" / "sample_408_pack.json"
 
 WK_MAP = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 PHASE_NAMES = {
-    1: "基础 12-4月初",
-    2: "强化 4-7月",
-    3: "切片 8-9月",
-    4: "冲刺 10-12月",
+    1: "基础阶段",
+    2: "强化阶段",
+    3: "真题切片",
+    4: "套卷冲刺",
 }
 
 START_DATE = dt.date(2026, 12, 9)
@@ -135,12 +135,12 @@ def build_math2_pack() -> dict:
         )
 
     # Fixed holidays
-    put("2027-01-01", 1, "1A. 高数基础下半程", "c4", "holiday", "**元旦轻复盘（1.5h）**", "重算第1次月考与第1-4章标星错题 4 道，其余时间跨年休息", "保持手感不紧绷")
+    put("2027-01-01", 1, "高数基础", "c4", "holiday", "**元旦轻复盘（1.5h）**", "重算第1次月考与第1-4章标星错题 4 道，其余时间跨年休息", "保持手感不紧绷")
     for idx, ds in enumerate(["2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09"], 1):
         cn = ["初一", "初二", "初三", "初四"][idx - 1]
         extra = "晚上花20分钟翻看线代1-4章讲义笔记热身" if idx == 4 else ""
-        put(ds, 1, "1B. 线代基础全程", "l4", "holiday", f"**春节休整（{cn}）**", extra, "安心过年，暂停新课")
-    put("2027-05-01", 2, "2A. 高数强化上册", "c5", "holiday", "**劳动节轻复盘（1.5h）**", "重算本周不定积分错题 4 道 + 预习强化【例3.6-3.17】，其余休息", "劳逸结合")
+        put(ds, 1, "线代基础", "l4", "holiday", f"**春节休整（{cn}）**", extra, "安心过年，暂停新课")
+    put("2027-05-01", 2, "高数强化", "c5", "holiday", "**劳动节轻复盘（1.5h）**", "重算本周不定积分错题 4 道 + 预习强化【例3.6-3.17】，其余休息", "劳逸结合")
 
     def assign_range(start_s: str, end_s: str, phase: int, subphase: str, items: list[tuple]):
         s = dt.date.fromisoformat(start_s)
@@ -153,15 +153,12 @@ def build_math2_pack() -> dict:
             put(d.isoformat(), phase, subphase, ch, kind, main_t, hw_t, tip_t)
 
     # =========================================================
-    # STAGE 1A: 高数基础下半程 (2026-12-09 .. 2027-01-19 -> 35 study days)
+    # 高数基础 (2026-12-09 .. 2027-01-19 -> 35 study days, starting at 27.泰勒公式)
     # =========================================================
     s1a = [
-        # Ch3: 4 lecture days + 3 chapter-end full-drill days
-        ("c3", "study", "`02.基础精讲`: `25.高数3-1-1微分中值定理及其证明` + `26.3-1-2拆解中值定理`",
-         "独立重算3-1节讲义全部例题（不看解析亲手算完，第3章习题等整章学完统一按题号刷）",
-         "默写罗尔、拉格朗日、柯西三大定理条件"),
+        # Ch3: 3 lecture days + 3 chapter-end full-drill days
         ("c3", "study", "`02.基础精讲`: `27.高数3-1-3泰勒公式`",
-         "独立重算3-1-3讲义泰勒全部例题 + 白纸默写8个麦克劳林展开式",
+         "独立重算3-1-3讲义泰勒全部例题 + 白纸默写8个麦克劳林展开式（第3章习题等整章学完统一按题号刷）",
          "带拉格朗日余项与皮亚诺余项区分"),
         ("c3", "study", "`02.基础精讲`: `28.高数3-2洛必达法则` + `29.3-3-1函数的单调性与极值`",
          "独立重算3-2和3-3-1讲义全部例题",
@@ -208,7 +205,10 @@ def build_math2_pack() -> dict:
          "注意变限积分求导被积函数含`x`分离"),
         ("c5", "study", "`02.基础精讲`: `45.5-2-3 区间再现与周期` + `46.5-2-4 定积分题型方法`",
          "独立重算5-2-3、5-2-4讲义全部例题",
-         "🎉 今日完成第1-2章全部补刷！"),
+         "注意区间再现与积分奇偶对称"),
+        ("c3", "study", "**第1-3章错题总复盘**",
+         "重算第3章中值定理与泰勒标星错题，迎战下周一第1次月考",
+         "🎉 今日完成第1-2章全部补刷，下周轻装考第1次月考！"),
 
         # Dec 28: Monthly Exam 1
         ("c3", "exam", "**【第1次月考】** + `05.月考模考`: `01.27第一次月考直播讲评`",
@@ -286,7 +286,7 @@ def build_math2_pack() -> dict:
             s1a_slots.append(cur)
         cur += dt.timedelta(days=1)
     for d, item in zip(s1a_slots, s1a):
-        put(d.isoformat(), 1, "1A. 高数基础下半程", *item)
+        put(d.isoformat(), 1, "高数基础", *item)
 
     # =========================================================
     # STAGE 1B: 线代基础全程 (2027-01-20 .. 2027-02-20)
@@ -390,7 +390,7 @@ def build_math2_pack() -> dict:
             s1b_slots.append(cur)
         cur += dt.timedelta(days=1)
     for d, item in zip(s1b_slots, s1b):
-        put(d.isoformat(), 1, "1B. 线代基础全程", *item)
+        put(d.isoformat(), 1, "线代基础", *item)
 
     # =========================================================
     # STAGE 1C: 保100分专题特训 + 第5-6次月考 (ends 2027-04-03 Sat)
@@ -436,7 +436,7 @@ def build_math2_pack() -> dict:
         s1c_raw = s1c_raw[: len(s1c_slots) - 1] + [s1c_raw[-1]]
     assert len(s1c_raw) == len(s1c_slots), f"1C {len(s1c_raw)} vs {len(s1c_slots)}"
     for d, item in zip(s1c_slots, s1c_raw):
-        put(d.isoformat(), 1, "1C. 保100专题与基础收官", *item)
+        put(d.isoformat(), 1, "专题刷题", *item)
 
     # =========================================================
     # STAGE 2: 强化突破期 (2027-04-05 .. 2027-07-31)
@@ -489,7 +489,7 @@ def build_math2_pack() -> dict:
     s2a_slots = list(iter_study_dates(dt.date(2027, 4, 5), dt.date(2027, 5, 22), {dt.date(2027, 5, 1)}))
     assert len(s2a_items) == len(s2a_slots), f"2A {len(s2a_items)} vs {len(s2a_slots)}"
     for d, item in zip(s2a_slots, s2a_items):
-        put(d.isoformat(), 2, "2A. 高数强化上册与第7次月考", *item)
+        put(d.isoformat(), 2, "高数强化", *item)
 
     # 2B: 线代强化前半 (2027-05-24 .. 2027-06-12 -> 18 study days)
     s2b_items = [
@@ -512,7 +512,7 @@ def build_math2_pack() -> dict:
         ("l4", "exam", "**【第8次月考】** + `05.月考模考`: `17, 18, 19`（5月卷）", "严格 3h 模拟`Kira·27考研数学5月月考（数一二三）V1.1.pdf`，看讲评订正", "高数1-3+线代1-4强化合卷"),
         ("l4", "study", "**第8次月考深度订正**", "逐题复盘第8次月考全部错题，巩固薄弱考点", "下周开启高数强化下册"),
     ]
-    assign_range("2027-05-24", "2027-06-12", 2, "2B. 线代强化前半与第8次月考", s2b_items)
+    assign_range("2027-05-24", "2027-06-12", 2, "线代强化", s2b_items)
 
     # 2C: 高数强化下册 (2027-06-14 .. 2027-07-07 -> 21 study days)
     s2c_items = [
@@ -538,7 +538,7 @@ def build_math2_pack() -> dict:
         ("c7", "study", "**高数强化重点题回炉 2**", "集中重算变限积分、二重积分、多元偏导强化错题 10 道", "—"),
         ("c8", "study", "`01.导学班会`: `06 7月班会：暑假如何事半功倍`", "整理高数强化全册错题索引，预习线代第5章强化【例5.1-5.5】", "明天进入线代强化后半"),
     ]
-    assign_range("2027-06-14", "2027-07-07", 2, "2C. 高数强化下册（多元/二重/方程）", s2c_items)
+    assign_range("2027-06-14", "2027-07-07", 2, "高数强化", s2c_items)
 
     # 2D: 线代强化后半 + 第9-10次月考 (2027-07-08 .. 2027-07-31 -> 21 study days)
     s2d_items = [
@@ -564,7 +564,7 @@ def build_math2_pack() -> dict:
         ("l6", "study", "**第10次月考复盘日**", "逐题重算第10次月考错题 + 准备`Kira·2027真题切片集上/下册`", "总结强化期盲区"),
         ("c1", "study", "**强化期全面收官日**", "看`01.导学班会`: `07 8月全体学员班会` + 归档全部强化错题", "下周进入40年真题母题切片！"),
     ]
-    assign_range("2027-07-08", "2027-07-31", 2, "2D. 线代强化后半与第9-10次月考", s2d_items)
+    assign_range("2027-07-08", "2027-07-31", 2, "线代强化", s2d_items)
 
     # =========================================================
     # STAGE 3: 真题切片与醒脑 (2027-08-02 .. 2027-09-30)
@@ -597,7 +597,7 @@ def build_math2_pack() -> dict:
         ("c8", "study", "高数切片 `考点41 二阶方程` + `考点42 其他类型` + `考点43 反求方程`", "独立做完切片考点41-43全部真题", "—"),
         ("c9", "study", "高数切片 `考点44 综合应用` + `数一二专项 考点45-47`", "独立做完考点44及数一二专项45-47全部真题", "🎉 高数真题切片47考点全清关！"),
     ]
-    assign_range("2027-08-02", "2027-08-31", 3, "3A. 8月高数真题切片47考点全刷", s3a_items)
+    assign_range("2027-08-02", "2027-08-31", 3, "高数真题切片", s3a_items)
 
     s3b_items = [
         ("l1", "study", "`13 Kira醒脑课`: `09 27线代醒脑课1` + 线代切片`考点1 行列式计算`", "看醒脑课1并做完线代切片考点1全部真题", "激活线代整体脉络"),
@@ -627,7 +627,7 @@ def build_math2_pack() -> dict:
         ("c1", "study", "**10月套卷准备日**", "打印2010-2026数二逐年真题 + `赠送-数学答题卡.pdf`(17份)", "10月起用纸质答题卡模拟"),
         ("c1", "study", "**9月收官轻复习**", "翻看2003-2009早年卷错题 + 默写全书公式", "养精蓄锐进10月真题实战"),
     ]
-    assign_range("2027-09-01", "2027-09-30", 3, "3B. 9月线代切片、醒脑课与早年套刷", s3b_items)
+    assign_range("2027-09-01", "2027-09-30", 3, "线代真题切片", s3b_items)
 
     # =========================================================
     # STAGE 4: 逐年真题与冲刺模考 (2027-10-01 .. 2027-12-18)
@@ -660,7 +660,7 @@ def build_math2_pack() -> dict:
         ("l5", "study", "**专题补漏日 2**：11套卷扣分最多2个线代专题回炉", "重刷对应线代真题切片集错题 10 道", "—"),
         ("c1", "study", "`01.导学班会`: `10 11月班会复训模考&温故知新`", "准备迎战2021-2026（选填80分）新题型", "—"),
     ]
-    assign_range("2027-10-01", "2027-10-30", 4, "4A. 10月 2010-2020真题逐年模考", s4a_items)
+    assign_range("2027-10-01", "2027-10-30", 4, "真题套卷", s4a_items)
 
     s4b_items = [
         ("c1", "exam", "**【模考】2021年 考研数学二真题**（严格3h）", "批改打分，体验改革后10选6填时间分配", "—"),
@@ -690,7 +690,7 @@ def build_math2_pack() -> dict:
         ("c8", "exam", "**【模考】模拟卷6：李林六套卷（6）**（严格3h）", "批改打分", "—"),
         ("c8", "study", "**模拟卷6深度复盘** + 11月模考总结", "重做模拟卷6错题，定型考场做题顺序与卡壳4分钟跳题止损原则", "—"),
     ]
-    assign_range("2027-11-01", "2027-11-30", 4, "4B. 11月 2021-2026新真题与模拟实战", s4b_items)
+    assign_range("2027-11-01", "2027-11-30", 4, "模拟冲刺", s4b_items)
 
     s4c_items = [
         ("c1", "exam", "**【模考】模拟卷7：李林四套卷（1）**（严格3h）", "批改打分", "保持高压模考节奏"),
@@ -710,7 +710,7 @@ def build_math2_pack() -> dict:
         ("c1", "study", "**考前保温（30min）**：翻看公式小卡片，不再做新题", "检查准考证、身份证、文具，早睡！", "—"),
         ("c1", "exam", "**【2028考研上考场！】上午 8:30–11:30 数学二实战**", "稳扎稳打，会做的全拿满，祝一战成硕！", "—"),
     ]
-    assign_range("2027-12-01", "2027-12-18", 4, "4C. 12月考前冲刺与回归真题", s4c_items)
+    assign_range("2027-12-01", "2027-12-18", 4, "考前冲刺", s4c_items)
 
     # Fill all Sundays as rest/buffer days
     cur = START_DATE
@@ -827,9 +827,128 @@ def build_math2_pack() -> dict:
         {"id": "math2:p9", "batch": "第三批 · 2027年7~9月底打", "name": "2010–2026数二逐年真题 + 赠送-数学答题卡.pdf(×18)", "note": "9月底必打纸质！10月起全真答题卡模考", "done": 0, "sortOrder": 9},
     ]
 
-    all_cards = MATH2_FORMULAS + MATH2_CONCEPTS
+    def date_matching(substr: str, fallback_ch: str) -> str:
+        for d in days:
+            if substr in d["main"]:
+                return d["date"]
+        for d in days:
+            if d["chapterId"] == fallback_ch:
+                return d["date"]
+        return days[0]["date"]
+
+    unlock_overrides = {
+        "f_c3_1": "2026-12-08",
+        "f_c3_2": "2026-12-08",
+        "f_c3_3": date_matching("27.高数3-1-3", "c3"),
+        "f_c3_4": date_matching("29.3-3-1", "c3"),
+        "f_c3_6": date_matching("29.3-3-1", "c3"),
+        "q_c3_2": date_matching("29.3-3-1", "c3"),
+        "q_c3_3": date_matching("29.3-3-1", "c3"),
+        "f_c3_5": date_matching("30.3-3-2", "c3"),
+        "q_c3_1": date_matching("30.3-3-2", "c3"),
+        "f_c4_1": date_matching("34.4-1-1", "c4"),
+        "q_c4_1": date_matching("34.4-1-1", "c4"),
+        "q_c4_2": date_matching("34.4-1-1", "c4"),
+        "f_c4_2": date_matching("37.4-2-2", "c4"),
+        "f_c4_3": date_matching("37.4-2-2", "c4"),
+        "f_c4_4": date_matching("40.4-3-1", "c4"),
+        "f_c5_5": date_matching("41.5-1-1", "c5"),
+        "q_c5_1": date_matching("41.5-1-1", "c5"),
+        "f_c5_1": date_matching("43.5-2-1", "c5"),
+        "q_c5_2": date_matching("43.5-2-1", "c5"),
+        "f_c5_2": date_matching("45.5-2-3", "c5"),
+        "f_c5_3": date_matching("45.5-2-3", "c5"),
+        "f_c5_4": date_matching("47.5-3-1", "c5"),
+        "q_c5_3": date_matching("47.5-3-1", "c5"),
+        "f_c5_6": date_matching("49.5-4", "c5"),
+        "f_c6_1": date_matching("50.6-1", "c6"),
+        "q_c6_1": date_matching("50.6-1", "c6"),
+        "q_c6_2": date_matching("50.6-1", "c6"),
+        "q_c6_3": date_matching("50.6-1", "c6"),
+        "f_c6_3": date_matching("52.6-2-2", "c6"),
+        "f_c6_4": date_matching("52.6-2-2", "c6"),
+        "f_c6_2": date_matching("54.6-2-4", "c6"),
+        "f_c6_5": date_matching("54.6-2-4", "c6"),
+        "f_c7_1": date_matching("68.7-1", "c7"),
+        "f_c7_2": date_matching("70.7-2-2", "c7"),
+        "f_c7_3": date_matching("70.7-2-2", "c7"),
+        "q_c7_1": date_matching("70.7-2-2", "c7"),
+        "q_c7_2": date_matching("70.7-2-2", "c7"),
+        "f_c7_4": date_matching("72.7-2-4", "c7"),
+        "f_c8_1": date_matching("56.8-1-1", "c8"),
+        "f_c8_2": date_matching("60.8-1-5", "c8"),
+        "f_c8_3": date_matching("60.8-1-5", "c8"),
+        "f_c8_4": date_matching("63.8-2-3", "c8"),
+        "f_c8_5": date_matching("63.8-2-3", "c8"),
+        "q_c8_1": date_matching("63.8-2-3", "c8"),
+        "q_c8_2": date_matching("63.8-2-3", "c8"),
+        "f_c9_1": date_matching("75.曲率", "c9"),
+        "f_c9_2": date_matching("75.曲率", "c9"),
+        "f_c9_3": date_matching("75.曲率", "c9"),
+        "f_c9_4": date_matching("75.曲率", "c9"),
+        "q_c9_1": date_matching("75.曲率", "c9"),
+        "q_c9_2": date_matching("75.曲率", "c9"),
+        "f_l1_1": date_matching("02.1.1", "l1"),
+        "q_l1_1": date_matching("02.1.1", "l1"),
+        "q_l1_2": date_matching("02.1.1", "l1"),
+        "f_l1_2": date_matching("03.1.2", "l1"),
+        "f_l1_3": date_matching("03.1.2", "l1"),
+        "f_l1_4": date_matching("03.1.2", "l1"),
+        "f_l2_1": date_matching("07.2.1", "l2"),
+        "q_l2_1": date_matching("07.2.1", "l2"),
+        "q_l2_2": date_matching("07.2.1", "l2"),
+        "f_l2_2": date_matching("09.2.3", "l2"),
+        "f_l2_3": date_matching("11.2.5", "l2"),
+        "f_l2_4": date_matching("11.2.5", "l2"),
+        "f_l2_5": date_matching("14.2.8", "l2"),
+        "q_l2_3": date_matching("14.2.8", "l2"),
+        "f_l3_1": date_matching("16.3.1", "l3"),
+        "q_l3_2": date_matching("16.3.1", "l3"),
+        "f_l3_2": date_matching("18.3.3", "l3"),
+        "f_l3_3": date_matching("18.3.3", "l3"),
+        "q_l3_1": date_matching("18.3.3", "l3"),
+        "f_l3_4": date_matching("20.3.5", "l3"),
+        "f_l4_1": date_matching("21.4.1", "l4"),
+        "q_l4_2": date_matching("21.4.1", "l4"),
+        "f_l4_2": date_matching("23.4.3", "l4"),
+        "f_l4_3": date_matching("25.4.5", "l4"),
+        "f_l4_4": date_matching("25.4.5", "l4"),
+        "q_l4_1": date_matching("25.4.5", "l4"),
+        "f_l5_1": date_matching("26.5.1", "l5"),
+        "f_l5_2": date_matching("28.5_3", "l5"),
+        "f_l5_3": date_matching("28.5_3", "l5"),
+        "f_l5_4": date_matching("28.5_3", "l5"),
+        "f_l5_5": date_matching("28.5_3", "l5"),
+        "q_l5_1": date_matching("28.5_3", "l5"),
+        "q_l5_2": date_matching("28.5_3", "l5"),
+        "f_l6_1": date_matching("30.6_1", "l6"),
+        "f_l6_4": date_matching("30.6_1", "l6"),
+        "f_l6_2": date_matching("31.6_2", "l6"),
+        "f_l6_3": date_matching("31.6_2", "l6"),
+        "q_l6_1": date_matching("31.6_2", "l6"),
+        "q_l6_2": date_matching("31.6_2", "l6"),
+    }
+
+    all_cards = []
+    for raw_card in (MATH2_FORMULAS + MATH2_CONCEPTS):
+        c = dict(raw_card)
+        cid = c["id"]
+        ch = c["chapterId"]
+        if ch == "c1":
+            c["unlockDate"] = "2026-12-01"
+        elif ch == "c2":
+            c["unlockDate"] = "2026-12-05"
+        else:
+            c["unlockDate"] = unlock_overrides[cid]
+        all_cards.append(c)
+
     assert len(MATH2_FORMULAS) >= 68, f"Expected >=68 formulas, got {len(MATH2_FORMULAS)}"
     assert len(MATH2_CONCEPTS) >= 34, f"Expected >=34 concepts, got {len(MATH2_CONCEPTS)}"
+    assert "27.高数3-1-3泰勒公式" in days[0]["main"], f"Expected Day 1 to start at 27.泰勒, got {days[0]['main']}"
+    bad_sub = ("1A.", "1B.", "1C.", "2A.", "2B.", "2C.", "2D.", "3A.", "3B.", "4A.", "4B.", "4C.", "下半程", "前半", "后半")
+    for d in days:
+        for bs in bad_sub:
+            assert bs not in d["subphase"], f"Meaningless subphase code '{bs}' in {d['date']}: {d['subphase']}"
     for ch in chapters:
         cid = ch["id"]
         fcnt = sum(1 for f in MATH2_FORMULAS if f["chapterId"] == cid)
@@ -837,8 +956,13 @@ def build_math2_pack() -> dict:
         assert fcnt >= 3, f"Chapter {cid} has only {fcnt} formulas"
         assert ccnt >= 2, f"Chapter {cid} has only {ccnt} concepts"
         assert cid in MATH2_CHAPTER_GUIDES, f"Missing chapterGuides for {cid}"
+    card_by_id = {c["id"]: c for c in all_cards}
     for card in all_cards:
         assert card.get("cardType") in ("formula", "concept"), f"Invalid cardType in {card['id']}"
+        assert card.get("unlockDate"), f"Missing unlockDate in {card['id']}"
+    assert card_by_id["f_c3_3"]["unlockDate"] == "2026-12-09"
+    for future_id in ("f_c3_4", "f_c3_5", "q_c3_1", "q_c3_2"):
+        assert card_by_id[future_id]["unlockDate"] > "2026-12-09", f"{future_id} unlocked too early!"
 
     return {
         "schemaVersion": 4,
