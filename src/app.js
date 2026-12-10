@@ -4,7 +4,7 @@ import sample408Pack from './data/sample_408_pack.json';
 import { StudyDB } from './db/storage.js';
 import { addDays, localTodayStr } from './db/schema.js';
 import { DEFAULT_OTA_URL, applyOtaUrl, applyOtaZipFile, getOtaStatus, resetOtaBuiltin } from './ota.js';
-import { renderMathHtml, renderAnswerLines } from './mathRender.js';
+import { renderMathHtml } from './mathRender.js';
 
 const db = new StudyDB();
 
@@ -16,16 +16,14 @@ let chapterGuides = {};
 let activeSubjectId = 'math2';
 let selectedDate = localTodayStr();
 let activeView = 'today';
-let todaySubpage = ''; // '', 'formulas', 'detail', 'reflection'
+let todaySubpage = ''; // '', 'detail', 'reflection'
 let detailStepField = '';
 let calendarTab = 'month';
 let calMonth = '';
 let meSubpage = '';
 let themeMode = 'auto';
 let lastBackTs = 0;
-
-// Lightweight check state for review sub-items (reset across dates via key)
-const rvChecks = new Set();
+let showPostponeMenu = false;
 
 // Reflection mistake form state
 let rfReason = '定义漏条件';
@@ -62,10 +60,9 @@ function renderMd(s) {
 }
 
 function cleanTodayTaskText(field, rawText, task = null) {
-  if (field === 'step_review') {
-    return task && task.catchup_text
-      ? '近期回顾 + 往期滚动 + 习题补刷'
-      : '近期回顾 + 往期滚动';
+  if (field === 'step_hw' && task) {
+    if (task.catchup_text && task.homework_text) return '习题补刷 + 今日作业';
+    if (task.review_text && task.homework_text) return '滚动复习 + 今日作业';
   }
   let txt = String(rawText || '');
   for (const prefix of [
@@ -221,16 +218,6 @@ function getVisibleSteps(task, log) {
     ];
   }
   const steps = [];
-  if (task.review_text) {
-    steps.push({
-      field: 'step_review',
-      tagClass: 'tag-rev',
-      tag: '复习',
-      mins: task.catchup_text ? '40分' : '25分',
-      text: task.review_text,
-      checked: !!log.step_review,
-    });
-  }
   steps.push({
     field: 'step_video',
     tagClass: 'tag-vid',
@@ -239,176 +226,17 @@ function getVisibleSteps(task, log) {
     text: task.main_text,
     checked: !!log.step_video,
   });
-  if (task.homework_text) {
+  if (task.homework_text || task.catchup_text || task.review_text) {
     steps.push({
       field: 'step_hw',
       tagClass: 'tag-hw',
-      tag: '作业',
-      mins: '60分',
-      text: task.homework_text,
+      tag: '刷题与复习',
+      mins: task.catchup_text ? '70~90分' : '60~75分',
+      text: task.homework_text || task.catchup_text || task.review_text,
       checked: !!log.step_hw,
     });
   }
   return steps;
-}
-
-async function openReviewSession() {
-  todaySubpage = 'formulas';
-  renderSubjectBar();
-  await renderTodayView();
-}
-
-async function renderReviewSubpage(el, task) {
-  const log = logMap.get(task.id) || {};
-  const reviewDone = !!log.step_review;
-  const catchupDone = !!log.step_catchup;
-
-  const allForms = await db.getSubjectFormulas(task.subject_id);
-  const unlockedChapters = getUnlockedChapters(task.date);
-  const unlockedSet = new Set(unlockedChapters);
-  const unlockedPool = allForms.filter((f) =>
-    f.unlock_date ? f.unlock_date <= task.date : unlockedSet.has(f.chapter_id)
-  );
-
-  // ① Recent 3-day items (strictly unlocked <= task.date)
-  const cutoff = addDays(task.date, -2);
-  let recentCards = unlockedPool.filter((f) => f.unlock_date && f.unlock_date >= cutoff);
-  if (!recentCards.length && unlockedPool.length) {
-    const distinctDates = [...new Set(unlockedPool.map((f) => f.unlock_date).filter(Boolean))].sort((a, b) =>
-      b.localeCompare(a)
-    );
-    if (distinctDates.length) {
-      const topSet = new Set(distinctDates.slice(0, 2));
-      recentCards = unlockedPool.filter((f) => f.unlock_date && topSet.has(f.unlock_date));
-    } else {
-      recentCards = unlockedPool.slice(0, 3);
-    }
-  }
-  const recentTopics = [...new Set(recentCards.map((c) => c.title))].slice(0, 3);
-  const recentLine = recentTopics.length
-    ? `巩固「${recentTopics.join('」「')}」的定义与条件`
-    : '重温最近两天讲义例题与核心公式';
-  const prevHint = task.review_text ? `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">${esc(task.review_text)}</div>` : '';
-
-  // ② Earlier chapter rolling review (rotate 1 earlier chapter per study day)
-  const recentIds = new Set(recentCards.map((c) => c.id));
-  const rollingPool = unlockedPool.filter((f) => !recentIds.has(f.id));
-  const earlierChs = [...new Set(rollingPool.map((c) => c.chapter_id))];
-  let rollingLine = '复习前置章节基础概念与基本公式';
-  if (earlierChs.length) {
-    const dayIdx = Math.max(0, getAllDatesSorted().indexOf(task.date));
-    const pickCh = earlierChs[dayIdx % earlierChs.length];
-    const chCards = rollingPool.filter((c) => c.chapter_id === pickCh);
-    const chPicked = [
-      ...chCards.filter((c) => c.card_type === 'concept').slice(0, 1),
-      ...chCards.filter((c) => (c.card_type || 'formula') !== 'concept').slice(0, 2),
-    ];
-    const chTopics = chPicked.map((c) => c.title).join('、');
-    const chTitle = shortChapterName(pickCh) || '前置章节';
-    rollingLine = `滚动回顾【${chTitle}】：${chTopics}（过定义防漏条件）`;
-  }
-
-  const kRecent = `${task.date}:recent`;
-  const kRolling = `${task.date}:rolling`;
-  const recentDone = reviewDone || rvChecks.has(kRecent);
-  const rollingDone = reviewDone || rvChecks.has(kRolling);
-
-  el.innerHTML = `
-    <div class="subpage-bar">
-      <button class="back-btn" id="fcBackBtn">‹ 返回</button>
-      <div class="subpage-title">今日复习任务</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-label">${esc(task.subphase)} · 按进度安排</span>
-        ${reviewDone ? '<span class="done-badge">已完成</span>' : `<span class="time-hint">${task.catchup_text ? '约 40 分' : '约 25 分'}</span>`}
-      </div>
-
-      <div class="todo-item${recentDone ? ' done' : ''}" data-rv-chk="${esc(kRecent)}">
-        <button class="circle-chk${recentDone ? ' done' : ''}" aria-label="勾选近期回顾">${recentDone ? '✓' : ''}</button>
-        <div class="todo-body">
-          <div class="todo-meta">
-            <span class="tag tag-rev">近期回顾</span>
-            <span class="time-hint">10分</span>
-          </div>
-          <div class="todo-text">${renderMathHtml(recentLine)}</div>
-          ${prevHint}
-        </div>
-      </div>
-
-      <div class="todo-item${rollingDone ? ' done' : ''}" data-rv-chk="${esc(kRolling)}">
-        <button class="circle-chk${rollingDone ? ' done' : ''}" aria-label="勾选往期滚动">${rollingDone ? '✓' : ''}</button>
-        <div class="todo-body">
-          <div class="todo-meta">
-            <span class="tag tag-concept">往期滚动</span>
-            <span class="time-hint">15分</span>
-          </div>
-          <div class="todo-text">${renderMathHtml(rollingLine)}</div>
-        </div>
-      </div>
-
-      ${
-        task.catchup_text
-          ? `
-        <div class="todo-item${catchupDone ? ' done' : ''}" id="rvCatchupToggle">
-          <button class="circle-chk${catchupDone ? ' done' : ''}" aria-label="勾选习题补刷">${catchupDone ? '✓' : ''}</button>
-          <div class="todo-body">
-            <div class="todo-meta">
-              <span class="tag tag-catch">习题补刷</span>
-              <span class="time-hint">25分 · 写过跳过</span>
-            </div>
-            <div class="todo-text">${renderMd(task.catchup_text)}</div>
-          </div>
-        </div>
-      `
-          : ''
-      }
-
-      <button class="btn-primary" style="width:100%;margin-top:14px" id="rvCompleteBtn">
-        ${reviewDone ? '已完成（点击返回今日）' : '完成今日复习并勾选'}
-      </button>
-    </div>
-  `;
-
-  document.getElementById('fcBackBtn').onclick = () => {
-    todaySubpage = '';
-    renderAll();
-  };
-
-  el.querySelectorAll('[data-rv-chk]').forEach((row) => {
-    row.onclick = () => {
-      haptic();
-      const k = row.dataset.rvChk;
-      if (rvChecks.has(k)) rvChecks.delete(k);
-      else rvChecks.add(k);
-      renderReviewSubpage(el, task);
-    };
-  });
-
-  const cuRow = document.getElementById('rvCatchupToggle');
-  if (cuRow) {
-    cuRow.onclick = async () => {
-      haptic();
-      const cur = logMap.get(task.id) || {};
-      const nextVal = cur.step_catchup ? 0 : 1;
-      logMap.set(task.id, await db.upsertTaskLog(task.id, { step_catchup: nextVal }));
-      await renderReviewSubpage(el, task);
-    };
-  }
-
-  document.getElementById('rvCompleteBtn').onclick = async () => {
-    haptic();
-    const cur = logMap.get(task.id) || {};
-    if (!cur.step_review) {
-      const patch = { step_review: 1 };
-      const sim = { ...cur, ...patch };
-      patch.done = getVisibleSteps(task, sim).every((s) => s.checked) ? 1 : 0;
-      logMap.set(task.id, await db.upsertTaskLog(task.id, patch));
-    }
-    todaySubpage = '';
-    renderAll();
-  };
 }
 
 async function renderDetailSubpage(el, task) {
@@ -463,18 +291,16 @@ async function renderDetailSubpage(el, task) {
     return;
   }
 
-  // Homework detail view (clean task card + unlocked chapter formulas & concepts only)
-  const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chAll = allForms.filter((f) => f.chapter_id === task.chapter_id);
-  const chCards = chAll.filter((f) => !f.unlock_date || f.unlock_date <= task.date);
-  const hiddenChCount = chAll.length - chCards.length;
-  const chFormulas = chCards.filter((f) => (f.card_type || 'formula') !== 'concept');
-  const chConcepts = chCards.filter((f) => f.card_type === 'concept');
+  // Unified Practice & Review detail view (catch-up OR rolling review + today's homework, zero clutter)
+  const hasCatchup = !!task.catchup_text;
+  const revDone = !!log.step_review;
+  const catchupDone = !!log.step_catchup;
+  const hwDone = !!log.step_hw;
 
   el.innerHTML = `
     <div class="subpage-bar">
       <button class="back-btn" id="dtBackBtn">‹ 返回</button>
-      <div class="subpage-title">今日作业</div>
+      <div class="subpage-title">今日刷题与复习</div>
     </div>
 
     <div class="card">
@@ -482,69 +308,106 @@ async function renderDetailSubpage(el, task) {
         <span class="card-label">${esc(task.subphase)}</span>
         ${stepDone ? '<span class="done-badge">已完成</span>' : ''}
       </div>
-      <div style="font-size:15px;font-weight:700;line-height:1.6;margin-bottom:6px">${renderMathHtml(task.homework_text)}</div>
+
       ${
-        task.tip_text && task.tip_text !== '—'
-          ? `<div style="font-size:13px;color:var(--muted);margin-bottom:12px">🎯 ${renderMathHtml(task.tip_text)}</div>`
-          : '<div style="height:8px"></div>'
+        hasCatchup
+          ? `
+        <div class="todo-item${catchupDone || stepDone ? ' done' : ''}" id="dtSubCatchup">
+          <button class="circle-chk${catchupDone || stepDone ? ' done' : ''}" aria-label="勾选习题补刷">${catchupDone || stepDone ? '✓' : ''}</button>
+          <div class="todo-body">
+            <div class="todo-meta">
+              <span class="tag tag-catch">习题补刷</span>
+              <span class="time-hint">25~30分 · 写过跳过</span>
+            </div>
+            <div class="todo-text">${renderMd(task.catchup_text)}</div>
+          </div>
+        </div>
+      `
+          : task.review_text
+            ? `
+        <div class="todo-item${revDone || stepDone ? ' done' : ''}" id="dtSubReview">
+          <button class="circle-chk${revDone || stepDone ? ' done' : ''}" aria-label="勾选滚动复习">${revDone || stepDone ? '✓' : ''}</button>
+          <div class="todo-body">
+            <div class="todo-meta">
+              <span class="tag tag-rev">滚动复习</span>
+              <span class="time-hint">20分</span>
+            </div>
+            <div class="todo-text">${renderMathHtml(task.review_text)}</div>
+          </div>
+        </div>
+      `
+            : ''
       }
-      <button class="btn-primary" style="width:100%" id="dtCompleteBtn">
-        ${stepDone ? '已完成（点击返回今日）' : '写完今日作业并勾选'}
+
+      ${
+        task.homework_text
+          ? `
+        <div class="todo-item${hwDone ? ' done' : ''}" id="dtSubHw">
+          <button class="circle-chk${hwDone ? ' done' : ''}" aria-label="勾选今日作业">${hwDone ? '✓' : ''}</button>
+          <div class="todo-body">
+            <div class="todo-meta">
+              <span class="tag tag-hw">今日作业</span>
+              <span class="time-hint">45~60分</span>
+            </div>
+            <div class="todo-text">${renderMathHtml(task.homework_text)}</div>
+            ${
+              task.tip_text && task.tip_text !== '—'
+                ? `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">${renderMathHtml(task.tip_text)}</div>`
+                : ''
+            }
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      <button class="btn-primary" style="width:100%;margin-top:14px" id="dtCompleteBtn">
+        ${stepDone ? '已完成（点击返回今日）' : '完成今日刷题与复习'}
       </button>
     </div>
-
-    ${
-      chFormulas.length
-        ? `
-      <div class="card">
-        <div class="card-head"><span class="card-label">本章已学公式（${chFormulas.length}条）</span></div>
-        ${chFormulas
-          .map(
-            (f) => `
-          <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
-            <div style="font-weight:800;margin-bottom:4px">${renderMathHtml(f.title)}</div>
-            ${renderAnswerLines(f.answer)}
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-    `
-        : ''
-    }
-    ${
-      chConcepts.length
-        ? `
-      <div class="card">
-        <div class="card-head"><span class="card-label">本章已学定义辨析（${chConcepts.length}道）</span></div>
-        ${chConcepts
-          .map(
-            (c) => `
-          <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px">
-            <div style="margin-bottom:4px">
-              <span class="tag ${c.is_true === 1 ? 'tag-hw' : 'tag-catch'}">${c.is_true === 1 ? '正确' : '错误'}</span>
-              <span style="font-weight:700;margin-left:4px">${renderMathHtml(c.prompt)}</span>
-            </div>
-            <div style="font-size:12.5px;color:var(--muted);line-height:1.6">${renderMathHtml(c.answer)}</div>
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-    `
-        : ''
-    }
-    ${
-      hiddenChCount > 0
-        ? `<div style="text-align:center;font-size:12px;color:var(--muted);padding:4px 0 12px">本章还有 ${hiddenChCount} 条后续小节卡片，将随听课进度自动解锁</div>`
-        : ''
-    }
   `;
 
   document.getElementById('dtBackBtn').onclick = () => {
     todaySubpage = '';
     renderAll();
   };
+
+  const catchupRow = document.getElementById('dtSubCatchup');
+  if (catchupRow) {
+    catchupRow.onclick = async () => {
+      haptic();
+      const cur = logMap.get(task.id) || {};
+      const nextVal = cur.step_catchup ? 0 : 1;
+      logMap.set(task.id, await db.upsertTaskLog(task.id, { step_catchup: nextVal }));
+      await renderDetailSubpage(el, task);
+    };
+  }
+
+  const revRow = document.getElementById('dtSubReview');
+  if (revRow) {
+    revRow.onclick = async () => {
+      haptic();
+      const cur = logMap.get(task.id) || {};
+      const nextVal = cur.step_review ? 0 : 1;
+      logMap.set(task.id, await db.upsertTaskLog(task.id, { step_review: nextVal }));
+      await renderDetailSubpage(el, task);
+    };
+  }
+
+  const hwRow = document.getElementById('dtSubHw');
+  if (hwRow) {
+    hwRow.onclick = async () => {
+      haptic();
+      const cur = logMap.get(task.id) || {};
+      const nextVal = cur.step_hw ? 0 : 1;
+      const patch = { step_hw: nextVal };
+      const sim = { ...cur, ...patch };
+      patch.done = getVisibleSteps(task, sim).every((s) => s.checked) ? 1 : 0;
+      logMap.set(task.id, await db.upsertTaskLog(task.id, patch));
+      await renderDetailSubpage(el, task);
+    };
+  }
+
   document.getElementById('dtCompleteBtn').onclick = async () => {
     haptic();
     const cur = logMap.get(task.id) || {};
@@ -560,23 +423,16 @@ async function renderDetailSubpage(el, task) {
 }
 
 async function renderReflectionSubpage(el, task) {
-  const allForms = await db.getSubjectFormulas(task.subject_id);
-  const chUnlocked = allForms
-    .filter((f) => f.chapter_id === task.chapter_id && (!f.unlock_date || f.unlock_date <= task.date))
-    .sort((a, b) => (b.unlock_date || '').localeCompare(a.unlock_date || '') || (a.sort_order || 0) - (b.sort_order || 0));
-  const topPrompts = chUnlocked.slice(0, 2);
-
   const [existing, todayMistakes] = await Promise.all([
     db.getReflection(task.subject_id, task.date),
     db.getMistakeNotes(task.subject_id, task.date),
   ]);
   const log = logMap.get(task.id) || {};
 
-  let feynman = {};
+  const feynman = {};
   let blockers = [];
   let takeaway = '';
   if (existing) {
-    try { feynman = JSON.parse(existing.feynman_json || '{}'); } catch (e) {}
     try { blockers = JSON.parse(existing.blockers_json || '[]'); } catch (e) {}
     takeaway = existing.takeaway || '';
   }
@@ -585,41 +441,15 @@ async function renderReflectionSubpage(el, task) {
   const nextIdx = dates.indexOf(task.date) + 1;
   const nextTask = nextIdx < dates.length ? allTasks.find((t) => t.date === dates[nextIdx]) : null;
 
-  const prompts = topPrompts.length
-    ? topPrompts.map((f) => ({
-        key: `f_${f.id}`,
-        text: f.card_type === 'concept' ? `能讲清「${f.title}」的依据或反例吗？` : `能不看讲义默写「${f.title}」吗？`,
-        formulaId: f.id,
-      }))
-    : [{ key: 'p_0', text: '能盖住讲义复述今天核心例题的第一步思路吗？', formulaId: null }];
-
   el.innerHTML = `
     <div class="subpage-bar">
       <button class="back-btn" id="rfBackBtn">‹ 返回</button>
-      <div class="subpage-title">🌙 晚间错题复盘</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span class="card-label">① 今日核心自检（紧跟今日进度）</span></div>
-      ${prompts
-        .map((p) => {
-          const st = feynman[p.key] || '';
-          return `
-            <div class="feynman-row">
-              <div style="font-size:14px;font-weight:600;line-height:1.55">${renderMathHtml(p.text)}</div>
-              <div class="feynman-btns">
-                <button class="${st === 'pass' ? 'sel-pass' : ''}" data-fk="${esc(p.key)}" data-fv="pass">✓ 讲得出</button>
-                <button class="${st === 'miss' ? 'sel-miss' : ''}" data-fk="${esc(p.key)}" data-fv="miss" data-fid="${esc(p.formulaId || '')}">↻ 明早再背</button>
-              </div>
-            </div>
-          `;
-        })
-        .join('')}
+      <div class="subpage-title">🌙 晚间思考与错题本</div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <span class="card-label">② 写错题反思（自动存入错题反思本）</span>
+        <span class="card-label">① 记错题与思考（自动存入错题反思本）</span>
         <span class="time-hint">${todayMistakes.length} 条</span>
       </div>
       <div class="chip-wrap" style="margin-bottom:10px">
@@ -627,8 +457,8 @@ async function renderReflectionSubpage(el, task) {
           (c) => `<button class="choice-chip${rfReason === c ? ' active' : ''}" data-mn-reason="${esc(c)}">${esc(c)}</button>`
         ).join('')}
       </div>
-      <input class="text-input" style="margin-bottom:8px" id="mnRefInput" placeholder="题号 / 位置（可选，如：3-1-3 例4 或 第1章选择5）">
-      <textarea class="text-input" style="min-height:68px;resize:vertical" id="mnNoteInput" placeholder="写下错在哪、下次怎么避坑（如：泰勒展开阶数不够，分母 x³ 必须展到 3 阶）"></textarea>
+      <input class="text-input" style="margin-bottom:8px" id="mnRefInput" placeholder="题号 / 位置（可选，如：第1章选择5 或 例4）">
+      <textarea class="text-input" style="min-height:74px;resize:vertical" id="mnNoteInput" placeholder="写下自己的思考、错在哪、下次怎么避坑"></textarea>
       <button class="btn-soft" style="width:100%;margin-top:8px;font-weight:700;color:var(--primary)" id="mnAddBtn">+ 记入错题反思本</button>
 
       ${
@@ -657,7 +487,7 @@ async function renderReflectionSubpage(el, task) {
       nextTask
         ? `
       <div class="card">
-        <div class="card-head"><span class="card-label">③ 明日预告（${formatCnDate(nextTask.date)} ${nextTask.weekday}）</span></div>
+        <div class="card-head"><span class="card-label">② 明日预告（${formatCnDate(nextTask.date)} ${nextTask.weekday}）</span></div>
         <div style="font-size:14px">${cleanTodayTaskText('step_video', nextTask.main_text)}</div>
       </div>
     `
@@ -673,8 +503,8 @@ async function renderReflectionSubpage(el, task) {
           <button class="feel-btn${log.difficulty === 'hard' ? ' sel-hard' : ''}" data-rf-feel="hard">有点难</button>
         </div>
       </div>
-      <input class="text-input" style="margin-top:10px" id="rfTakeaway" value="${esc(takeaway)}" placeholder="一句话总结今天（可选）">
-      <button class="btn-primary" style="width:100%;margin-top:12px" id="rfSaveBtn">保存今晚复盘</button>
+      <input class="text-input" style="margin-top:10px" id="rfTakeaway" value="${esc(takeaway)}" placeholder="写一句今天的思考或卡点总结（可选）">
+      <button class="btn-primary" style="width:100%;margin-top:12px" id="rfSaveBtn">保存今晚思考</button>
     </div>
   `;
 
@@ -682,23 +512,6 @@ async function renderReflectionSubpage(el, task) {
     todaySubpage = '';
     renderAll();
   };
-
-  el.querySelectorAll('[data-fk]').forEach((b) => {
-    b.onclick = async () => {
-      haptic();
-      const k = b.dataset.fk;
-      const v = b.dataset.fv;
-      feynman[k] = feynman[k] === v ? '' : v;
-      if (feynman[k] === 'miss' && b.dataset.fid) {
-        await db.scheduleFormulaTomorrow(b.dataset.fid, task.date);
-        showToast('已安排到明早优先抽背');
-      }
-      el.querySelectorAll(`[data-fk="${CSS.escape(k)}"]`).forEach((btn) => {
-        btn.classList.toggle('sel-pass', feynman[k] === 'pass' && btn.dataset.fv === 'pass');
-        btn.classList.toggle('sel-miss', feynman[k] === 'miss' && btn.dataset.fv === 'miss');
-      });
-    };
-  });
 
   el.querySelectorAll('[data-mn-reason]').forEach((b) => {
     b.onclick = () => {
@@ -789,7 +602,6 @@ async function renderTodayView() {
     return;
   }
 
-  if (todaySubpage === 'formulas') return renderReviewSubpage(el, task);
   if (todaySubpage === 'detail') return renderDetailSubpage(el, task);
   if (todaySubpage === 'reflection') return renderReflectionSubpage(el, task);
 
@@ -816,7 +628,8 @@ async function renderTodayView() {
     ? `<span class="done-badge">已记 ${todayNotes.length} 道错题</span>`
     : todayRef
       ? '<span class="done-badge">已完成</span>'
-      : '<span style="font-size:12.5px;color:var(--muted);font-weight:600">自检 · 记错题 ›</span>';
+      : '<span style="font-size:12.5px;color:var(--muted);font-weight:600">写思考 · 记错题 ›</span>';
+  const canPostpone = (task.kind === 'study' || task.kind === 'exam') && !log.done;
 
   el.innerHTML = `
     <div class="today-header">
@@ -839,12 +652,29 @@ async function renderTodayView() {
     <div class="card">
       <div class="card-head">
         <span class="card-label">今日任务</span>
-        ${
-          task.kind === 'exam'
-            ? '<span class="exam-badge">月考日</span>'
-            : `<span style="font-size:12px;font-weight:700;color:var(--primary)">${doneItems}/${totalItems}</span>`
-        }
+        <div style="display:flex;align-items:center;gap:8px">
+          ${canPostpone ? `<button class="postpone-trigger${showPostponeMenu ? ' active' : ''}" id="togglePostponeBtn">推迟</button>` : ''}
+          ${
+            task.kind === 'exam'
+              ? '<span class="exam-badge">月考日</span>'
+              : `<span style="font-size:12px;font-weight:700;color:var(--primary)">${doneItems}/${totalItems}</span>`
+          }
+        </div>
       </div>
+
+      ${
+        canPostpone && showPostponeMenu
+          ? `
+        <div class="postpone-bar">
+          <div class="postpone-title">今天没做完？选一种方式调整：</div>
+          <div class="postpone-actions">
+            <button class="btn-soft" id="postponeTomorrowBtn">推到明天加强</button>
+            <button class="btn-soft" id="shiftScheduleBtn">整体顺延 1 天</button>
+          </div>
+        </div>
+      `
+          : ''
+      }
 
       ${dueReviews
         .map((r) => {
@@ -886,7 +716,7 @@ async function renderTodayView() {
         task.kind === 'study' || task.kind === 'exam'
           ? `
         <div class="card-footer-row" id="openNightReflect">
-          <div style="font-weight:700;font-size:14px">🌙 晚间错题复盘</div>
+          <div style="font-weight:700;font-size:14px">🌙 晚间思考与错题本</div>
           ${reflectRightHtml}
         </div>
       `
@@ -898,6 +728,7 @@ async function renderTodayView() {
   document.getElementById('prevDayBtn').onclick = () => {
     if (curIdx > 0) {
       haptic();
+      showPostponeMenu = false;
       selectedDate = dates[curIdx - 1];
       calMonth = selectedDate.slice(0, 7);
       renderTodayView();
@@ -906,6 +737,7 @@ async function renderTodayView() {
   document.getElementById('nextDayBtn').onclick = () => {
     if (curIdx < dates.length - 1) {
       haptic();
+      showPostponeMenu = false;
       selectedDate = dates[curIdx + 1];
       calMonth = selectedDate.slice(0, 7);
       renderTodayView();
@@ -913,6 +745,7 @@ async function renderTodayView() {
   };
   const jumpToday = () => {
     haptic();
+    showPostponeMenu = false;
     selectedDate = localTodayStr();
     clampSelectedDate();
     calMonth = selectedDate.slice(0, 7);
@@ -921,6 +754,54 @@ async function renderTodayView() {
   document.getElementById('goTodayBtn').onclick = jumpToday;
   const backTodayChip = document.getElementById('backTodayChip');
   if (backTodayChip) backTodayChip.onclick = jumpToday;
+
+  const togglePostBtn = document.getElementById('togglePostponeBtn');
+  if (togglePostBtn) {
+    togglePostBtn.onclick = () => {
+      haptic();
+      showPostponeMenu = !showPostponeMenu;
+      renderTodayView();
+    };
+  }
+  const postponeTomorrowBtn = document.getElementById('postponeTomorrowBtn');
+  if (postponeTomorrowBtn) {
+    postponeTomorrowBtn.onclick = async () => {
+      haptic();
+      const unfinished = steps
+        .filter((s) => !s.checked)
+        .map((s) => ({
+          title:
+            s.field === 'step_video'
+              ? `补看昨日${s.tag}：${cleanTodayTaskText(s.field, s.text, task).replace(/<[^>]+>/g, '')}`
+              : `补做昨日${s.tag}：${task.homework_text || task.catchup_text || task.review_text || ''}`,
+        }));
+      const res = await db.postponeUnfinishedToTomorrow(task, unfinished);
+      logMap = await db.getTaskLogsMap();
+      showPostponeMenu = false;
+      showToast(`已推迟 ${res.count} 项到明天（${formatCnDate(res.tomorrow)}）`);
+      await renderTodayView();
+    };
+  }
+  const shiftScheduleBtn = document.getElementById('shiftScheduleBtn');
+  if (shiftScheduleBtn) {
+    shiftScheduleBtn.onclick = async () => {
+      haptic();
+      const res = await db.shiftScheduleForwardOneDay(task.subject_id, task.date);
+      showPostponeMenu = false;
+      if (!res.shiftedCount) {
+        showToast(res.reason || '当前无法顺延');
+        await renderTodayView();
+        return;
+      }
+      await refreshCoreData();
+      showToast(
+        res.usedSundayBuffer
+          ? `后续计划已顺延 1 天（已用 ${formatCnDate(res.absorbedDate)} 休整缓冲）`
+          : `后续计划已顺延 1 天`
+      );
+      await renderTodayView();
+    };
+  }
 
   el.querySelectorAll('[data-chk-field]').forEach((btn) => {
     btn.onclick = async (e) => {
@@ -947,15 +828,10 @@ async function renderTodayView() {
         return;
       }
       haptic();
-      const field = body.dataset.openField;
-      if (field === 'step_review') {
-        await openReviewSession();
-      } else {
-        detailStepField = field;
-        todaySubpage = 'detail';
-        renderSubjectBar();
-        await renderTodayView();
-      }
+      detailStepField = body.dataset.openField;
+      todaySubpage = 'detail';
+      renderSubjectBar();
+      await renderTodayView();
     };
   });
 
@@ -1174,7 +1050,7 @@ async function renderMeView() {
       </div>
 
       <div class="menu-group">
-        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.5 ›</span></button>
+        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.6 ›</span></button>
         <button class="menu-row" data-sub="subjects"><span class="menu-title">学科扩展（408 等）</span><span class="menu-right">${subjects.length} 科 ›</span></button>
         <button class="menu-row" data-sub="theme"><span class="menu-title">外观模式</span><span class="menu-right">${themeLabel} ›</span></button>
         <button class="menu-row" data-sub="backup"><span class="menu-title">数据备份与恢复</span><span class="menu-right">${db.storageMode} ›</span></button>
@@ -1219,7 +1095,7 @@ async function renderMeView() {
         `
           )
           .join('')
-      : `<div class="card" style="text-align:center;color:var(--muted);padding:26px 16px;font-size:13.5px">还没有错题反思记录。<br>晚上在「今日 → 🌙 晚间错题复盘」里随手记一道，考前直接翻这里最提分。</div>`;
+      : `<div class="card" style="text-align:center;color:var(--muted);padding:26px 16px;font-size:13.5px">还没有错题反思记录。<br>晚上在「今日 → 🌙 晚间思考与错题本」里随手记一道，考前直接翻这里最提分。</div>`;
   } else if (meSubpage === 'weekly') {
     title = '每周复盘汇总';
     const refs = await db.getRecentReflections(activeSubjectId, 7);
@@ -1237,7 +1113,7 @@ async function renderMeView() {
         ${
           sortedFreq.length
             ? `<div class="chip-wrap">${sortedFreq.map(([k, n]) => `<span class="choice-chip active">${esc(k)} (${n}次)</span>`).join('')}</div>`
-            : '<div style="font-size:13px;color:var(--muted)">暂无复盘记录，在「今日」底部点「🌙 晚间错题复盘」即可自动沉淀。</div>'
+            : '<div style="font-size:13px;color:var(--muted)">暂无复盘记录，在「今日」底部点「🌙 晚间思考与错题本」即可自动沉淀。</div>'
         }
       </div>
       ${refs
@@ -1247,7 +1123,7 @@ async function renderMeView() {
           return `
             <div class="card">
               <div class="card-head"><span style="font-weight:800">${esc(r.date)}</span><span class="tag tag-rev">${blks.length ? esc(blks.join(' · ')) : '无明显卡点'}</span></div>
-              ${r.takeaway ? `<div style="font-size:13.5px">${esc(r.takeaway)}</div>` : '<div style="font-size:12.5px;color:var(--muted)">已完成晚间自检</div>'}
+              ${r.takeaway ? `<div style="font-size:13.5px">${esc(r.takeaway)}</div>` : '<div style="font-size:12.5px;color:var(--muted)">已完成晚间复盘</div>'}
             </div>
           `;
         })
@@ -1261,7 +1137,7 @@ async function renderMeView() {
       <div class="card">
         <div class="card-head">
           <span class="card-label">版本状态</span>
-          <span class="done-badge">界面包 v3.5 · 底座 v${esc(st.appVersion || '3.4')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
+          <span class="done-badge">界面包 v3.6 · 底座 v${esc(st.appVersion || '3.4')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
         </div>
         <div style="font-size:13px;color:var(--muted)">以后改界面、加复盘或调整计划，无需再重编和重装 APK，3 秒更新生效（SQLite 数据不丢失）。</div>
       </div>
@@ -1736,8 +1612,11 @@ if (typeof window !== 'undefined') {
     db,
     switchTab,
     handleBack: handleHardwareBack,
-    openReview: async () => {
-      await openReviewSession();
+    showPostpone: async () => {
+      showPostponeMenu = true;
+      todaySubpage = '';
+      activeView = 'today';
+      await renderTodayView();
     },
     openDetail: async (field) => {
       detailStepField = field;

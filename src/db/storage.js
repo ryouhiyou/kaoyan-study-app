@@ -817,6 +817,122 @@ export class StudyDB {
     await this.backend.remove('mistake_notes', id);
   }
 
+  /**
+   * Postpone unfinished items from a day into tomorrow's review_queue,
+   * and mark the source task closed with a postpone note.
+   */
+  async postponeUnfinishedToTomorrow(task, unfinishedItems = []) {
+    const tomorrow = addDays(task.date, 1);
+    const now = new Date().toISOString();
+    const items = unfinishedItems.filter((it) => it && it.title);
+    const queueRows = items.map((item, idx) => ({
+      id: `post_${task.date}_${idx}`,
+      subject_id: task.subject_id,
+      chapter_id: task.chapter_id || '',
+      title: item.title,
+      source_date: task.date,
+      stage: 1,
+      next_due_date: tomorrow,
+      status: 'active',
+      created_at: now,
+    }));
+    if (queueRows.length) {
+      await this.backend.upsertMany('review_queue', queueRows);
+    }
+    await this.upsertTaskLog(task.id, {
+      done: 1,
+      reflection: '未完成项已推迟至明日',
+    });
+    return { tomorrow, count: queueRows.length };
+  }
+
+  /**
+   * Shift a day's study schedule forward by 1 day into the nearest upcoming rest buffer
+   * (or next non-holiday day), turning fromDate into a rest/catch-up buffer day.
+   */
+  async shiftScheduleForwardOneDay(subjectId, fromDate) {
+    const tasks = await this.getAllTasks(subjectId);
+    const startIdx = tasks.findIndex((t) => t.date === fromDate);
+    if (startIdx < 0) {
+      return { shiftedCount: 0, reason: '未找到当天计划' };
+    }
+    const startTask = tasks[startIdx];
+    if (startTask.kind === 'rest' || startTask.kind === 'holiday') {
+      return { shiftedCount: 0, reason: '休整/节假日无需顺延' };
+    }
+
+    // Look for earliest rest buffer strictly after fromDate within 14 days
+    let endIdx = -1;
+    let usedSundayBuffer = false;
+    const maxLookaheadDate = addDays(fromDate, 14);
+    for (let i = startIdx + 1; i < tasks.length; i++) {
+      if (tasks[i].date > maxLookaheadDate) break;
+      if (tasks[i].kind === 'rest') {
+        endIdx = i;
+        usedSundayBuffer = true;
+        break;
+      }
+    }
+    // Fallback: stop before the final exam day (second-to-last day)
+    if (endIdx < 0) {
+      endIdx = Math.max(startIdx + 1, tasks.length - 2);
+    }
+    if (endIdx <= startIdx) {
+      return { shiftedCount: 0, reason: '后续已无顺延空间' };
+    }
+
+    const movable = tasks.slice(startIdx, endIdx + 1).filter((t) => t.kind !== 'holiday');
+    if (movable.length < 2) {
+      return { shiftedCount: 0, reason: '后续已无顺延空间' };
+    }
+
+    const absorbedDate = movable[movable.length - 1].date;
+    const copyFields = [
+      'phase',
+      'phase_name',
+      'subphase',
+      'chapter_id',
+      'kind',
+      'main_text',
+      'catchup_text',
+      'review_text',
+      'homework_text',
+      'tip_text',
+    ];
+    const snapshots = movable.map((row) => {
+      const snap = {};
+      for (const f of copyFields) snap[f] = row[f] || '';
+      return snap;
+    });
+
+    const updated = movable.map((row, idx) => {
+      if (idx === 0) {
+        return {
+          ...row,
+          kind: 'rest',
+          main_text: '**今日已顺延 · 休整调整**',
+          catchup_text: '',
+          review_text: '',
+          homework_text: '',
+          tip_text: usedSundayBuffer
+            ? `原计划顺延 1 天，已占用 ${absorbedDate} 周日缓冲日`
+            : `原计划顺延 1 天至 ${movable[1].date}`,
+        };
+      }
+      return {
+        ...row,
+        ...snapshots[idx - 1],
+      };
+    });
+
+    await this.backend.upsertMany('daily_tasks', updated);
+    return {
+      shiftedCount: updated.length - 1,
+      absorbedDate,
+      usedSundayBuffer,
+    };
+  }
+
   async getExams(subjectId = 'all') {
     const rows = await this.backend.getAll('exam_records');
     const filtered = subjectId === 'all' ? rows : rows.filter((r) => r.subject_id === subjectId);
