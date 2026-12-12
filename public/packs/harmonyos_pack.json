@@ -1,0 +1,2951 @@
+{
+  "schemaType": "kaoyan-quiz-pack",
+  "schemaVersion": 1,
+  "pack": {
+    "id": "harmonyos-2026",
+    "name": "鸿蒙应用开发期末冲刺",
+    "shortName": "鸿蒙期末",
+    "version": "1.0.0",
+    "updatedAt": "2026-12-12",
+    "description": "智能终端应用软件开发 A/B 卷原题 + 30道拓展单选 + 20组程序填空 + A卷4道必背大题（5分×4）",
+    "sourceUrl": "https://raw.githubusercontent.com/ryouhiyou/kaoyan-study-app/main/public/packs/harmonyos_pack.json",
+    "enableMath": false,
+    "mcqGroups": [
+      {
+        "id": "A",
+        "label": "A卷原题"
+      },
+      {
+        "id": "B",
+        "label": "B卷原题"
+      },
+      {
+        "id": "E",
+        "label": "类似拓展"
+      }
+    ],
+    "fillGroups": [
+      {
+        "id": "A",
+        "label": "A卷原题"
+      },
+      {
+        "id": "B",
+        "label": "B卷原题"
+      },
+      {
+        "id": "E",
+        "label": "类似拓展"
+      }
+    ]
+  },
+  "bigQuestions": [
+    {
+      "id": "big1",
+      "title": "大题 1：ArkTS 抽象类与继承（Shape / Rect）",
+      "tag": "A卷编程1 · 5分必拿",
+      "requirement": "编写程序，定义抽象类 Shape，包含抽象方法 getArea() 获取面积；创建矩形子类 Rect，实现长、宽属性与面积计算；实例化矩形并输出面积。",
+      "mnemonic": "抽类抽法不写体，子类 extends 记属性；构造首行调 super，重写面积 new 出来。",
+      "rubric": [
+        {
+          "id": "r1",
+          "label": "定义抽象类 Shape（abstract class Shape）",
+          "pts": 1,
+          "patterns": [
+            "abstract\\s+class\\s+Shape"
+          ]
+        },
+        {
+          "id": "r2",
+          "label": "声明抽象方法 getArea() 无方法体",
+          "pts": 1,
+          "patterns": [
+            "abstract\\s+getArea\\s*\\(\\s*\\)"
+          ]
+        },
+        {
+          "id": "r3",
+          "label": "子类 Rect 继承 Shape 并声明 width/height 属性",
+          "pts": 1,
+          "patterns": [
+            "class\\s+Rect\\s+extends\\s+Shape",
+            "(width|height)\\s*:\\s*number"
+          ]
+        },
+        {
+          "id": "r4",
+          "label": "constructor 构造器中首行调用 super() 并赋值",
+          "pts": 1,
+          "patterns": [
+            "constructor\\s*\\(",
+            "super\\s*\\(\\s*\\)"
+          ]
+        },
+        {
+          "id": "r5",
+          "label": "实现 getArea() 返回 width * height 并 new Rect() 输出",
+          "pts": 1,
+          "patterns": [
+            "return\\s+this\\.width\\s*\\*\\s*this\\.height",
+            "new\\s+Rect\\s*\\("
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "title": "① 定义抽象父类 Shape 与抽象方法",
+          "note": "abstract 修饰的类不能直接 new，抽象方法只写签名不写 {} 实现体。",
+          "lines": [
+            "abstract class Shape {",
+            "  abstract getArea(): number;",
+            "}"
+          ]
+        },
+        {
+          "title": "② 子类 Rect 继承 Shape 并定义属性与构造器",
+          "note": "子类用 extends 继承；ArkTS 要求属性有明确类型且在 constructor 中先调 super() 再初始化。",
+          "lines": [
+            "class Rect extends Shape {",
+            "  width: number;",
+            "  height: number;",
+            "  constructor(width: number, height: number) {",
+            "    super();",
+            "    this.width = width;",
+            "    this.height = height;",
+            "  }"
+          ]
+        },
+        {
+          "title": "③ 重写 getArea() 面积计算方法",
+          "note": "实现父类抽象方法，返回长乘宽。",
+          "lines": [
+            "  getArea(): number {",
+            "    return this.width * this.height;",
+            "  }",
+            "}"
+          ]
+        },
+        {
+          "title": "④ 实例化矩形并打印输出面积",
+          "note": "传入长和宽实例化 Rect，调用 rect.getArea() 输出。",
+          "lines": [
+            "const rect = new Rect(10, 5);",
+            "console.log('矩形面积为：' + rect.getArea());"
+          ]
+        }
+      ],
+      "blankTemplates": {
+        "easy": "{{0|abstract}} class Shape {\n  {{1|abstract}} getArea(): number;\n}\nclass Rect {{2|extends}} Shape {\n  width: number;\n  height: number;\n  constructor(width: number, height: number) {\n    {{3|super()}};\n    this.width = width;\n    this.height = height;\n  }\n  getArea(): number {\n    return {{4|this.width * this.height}};\n  }\n}\nconst rect = {{5|new Rect(10, 5)}};\nconsole.log('矩形面积为：' + rect.{{6|getArea()}});",
+        "hard": "{{0|abstract class Shape}} {\n  {{1|abstract getArea(): number}};\n}\n{{2|class Rect extends Shape}} {\n  width: number;\n  height: number;\n  {{3|constructor(width: number, height: number)}} {\n    {{4|super()}};\n    this.width = width;\n    this.height = height;\n  }\n  {{5|getArea(): number}} {\n    {{6|return this.width * this.height}};\n  }\n}\nconst rect = {{7|new Rect(10, 5)}};\nconsole.log('矩形面积为：' + {{8|rect.getArea()}});"
+      },
+      "blankAlts": {
+        "easy": {
+          "3": [
+            "super()"
+          ],
+          "4": [
+            "this.width * this.height",
+            "this.width*this.height",
+            "this.height * this.width"
+          ],
+          "5": [
+            "new Rect(10, 5)",
+            "new Rect(10,5)"
+          ],
+          "6": [
+            "getArea()"
+          ]
+        },
+        "hard": {
+          "4": [
+            "super()"
+          ],
+          "6": [
+            "return this.width * this.height",
+            "return this.width*this.height"
+          ],
+          "7": [
+            "new Rect(10, 5)",
+            "new Rect(10,5)"
+          ],
+          "8": [
+            "rect.getArea()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "big2",
+      "title": "大题 2：ArkUI + @State 状态管理页面",
+      "tag": "A卷编程2 · 5分必拿",
+      "requirement": "创建页面，包含输入框、按钮、文本；输入文字点击按钮，文本实时展示输入内容，使用 @State 实现状态更新。",
+      "mnemonic": "Entry 加 Component，双 State 存输入展示；Column 放三件：TextInput 听 onChange，Button 点 onClick，Text 绑状态。",
+      "rubric": [
+        {
+          "id": "r1",
+          "label": "页面根装饰器 @Entry @Component struct Index",
+          "pts": 1,
+          "patterns": [
+            "@Entry[\\s\\S]*@Component[\\s\\S]*struct\\s+\\w+"
+          ]
+        },
+        {
+          "id": "r2",
+          "label": "使用 @State 定义输入与展示状态变量",
+          "pts": 1,
+          "patterns": [
+            "@State\\s+\\w+\\s*:\\s*string"
+          ]
+        },
+        {
+          "id": "r3",
+          "label": "TextInput 组件绑定 onChange 事件同步输入值",
+          "pts": 1,
+          "patterns": [
+            "TextInput\\s*\\(",
+            "\\.onChange\\s*\\("
+          ]
+        },
+        {
+          "id": "r4",
+          "label": "Button 组件绑定 onClick 事件更新展示文本",
+          "pts": 1,
+          "patterns": [
+            "Button\\s*\\(",
+            "\\.onClick\\s*\\("
+          ]
+        },
+        {
+          "id": "r5",
+          "label": "Text 组件绑定状态变量展示内容",
+          "pts": 1,
+          "patterns": [
+            "Text\\s*\\(\\s*this\\.\\w+"
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "title": "① 入口装饰器与双 @State 状态变量",
+          "note": "@Entry 标记页面入口组件，@Component 标记自定义组件；用两个 @State 分别保存输入缓冲值和点击后展示的值。",
+          "lines": [
+            "@Entry",
+            "@Component",
+            "struct Index {",
+            "  @State inputText: string = '';",
+            "  @State displayText: string = '';"
+          ]
+        },
+        {
+          "title": "② build() 与 Column 垂直布局",
+          "note": "build() 内唯一根容器用 Column 垂直排列输入框、按钮和文本。",
+          "lines": [
+            "  build() {",
+            "    Column({ space: 16 }) {"
+          ]
+        },
+        {
+          "title": "③ TextInput 输入框监听 onChange",
+          "note": "用户输入变化时触发 onChange(value)，实时更新 this.inputText。",
+          "lines": [
+            "      TextInput({ placeholder: '请输入内容', text: this.inputText })",
+            "        .width('90%')",
+            "        .onChange((value: string) => {",
+            "          this.inputText = value;",
+            "        })"
+          ]
+        },
+        {
+          "title": "④ Button 点击同步与 Text 状态展示",
+          "note": "点击按钮把 inputText 赋给 displayText，Text 自动刷新 UI。",
+          "lines": [
+            "      Button('显示内容')",
+            "        .onClick(() => {",
+            "          this.displayText = this.inputText;",
+            "        })",
+            "      Text(this.displayText)",
+            "        .fontSize(20)",
+            "    }",
+            "    .width('100%')",
+            "    .padding(20)",
+            "  }",
+            "}"
+          ]
+        }
+      ],
+      "blankTemplates": {
+        "easy": "{{0|@Entry}}\n{{1|@Component}}\nstruct Index {\n  {{2|@State}} inputText: string = '';\n  @State displayText: string = '';\n  build() {\n    {{3|Column}}({ space: 16 }) {\n      {{4|TextInput}}({ placeholder: '请输入内容', text: this.inputText })\n        .width('90%')\n        .{{5|onChange}}((value: string) => {\n          this.inputText = value;\n        })\n      {{6|Button}}('显示内容')\n        .{{7|onClick}}(() => {\n          this.displayText = this.inputText;\n        })\n      {{8|Text}}(this.displayText).fontSize(20)\n    }\n    .width('100%').padding(20)\n  }\n}",
+        "hard": "{{0|@Entry}}\n{{1|@Component}}\n{{2|struct Index}} {\n  {{3|@State inputText: string = ''}};\n  {{4|@State displayText: string = ''}};\n  build() {\n    Column({ space: 16 }) {\n      TextInput({ placeholder: '请输入内容', text: this.inputText })\n        .width('90%')\n        .{{5|onChange((value: string) => { this.inputText = value; })}}\n      Button('显示内容')\n        .{{6|onClick(() => { this.displayText = this.inputText; })}}\n      {{7|Text(this.displayText)}}.fontSize(20)\n    }\n    .width('100%').padding(20)\n  }\n}"
+      },
+      "blankAlts": {
+        "easy": {},
+        "hard": {
+          "3": [
+            "@State inputText: string = ''",
+            "@State inputText:string=\"\"",
+            "@State inputText:string=''"
+          ],
+          "4": [
+            "@State displayText: string = ''",
+            "@State displayText:string=\"\"",
+            "@State displayText:string=''"
+          ],
+          "5": [
+            "onChange((value: string) => { this.inputText = value; })",
+            "onChange((value:string)=>{this.inputText=value})"
+          ],
+          "6": [
+            "onClick(() => { this.displayText = this.inputText; })",
+            "onClick(()=>{this.displayText=this.inputText})"
+          ]
+        }
+      }
+    },
+    {
+      "id": "big3",
+      "title": "大题 3：Preferences 数据持久化（完整 Index.ets）",
+      "tag": "A卷编程3 · 5分必拿",
+      "requirement": "编写完整 Index.ets 页面，实现三个按钮：保存用户名、读取用户名、清空用户名；使用 Preferences 持久化，页面加载自动读取上次保存的用户名展示。",
+      "mnemonic": "导包 ArkData，appear 拿实例；保存 put 加 flush，读取 get 带默认，清空 delete 别忘 flush！",
+      "rubric": [
+        {
+          "id": "r1",
+          "label": "导入 @kit.ArkData 的 preferences（及 AbilityKit）",
+          "pts": 1,
+          "patterns": [
+            "import\\s*\\{\\s*preferences\\s*\\}\\s*from\\s*['\"]@kit\\.ArkData['\"]"
+          ]
+        },
+        {
+          "id": "r2",
+          "label": "aboutToAppear 中获取 Preferences 实例并自动读取用户名",
+          "pts": 1,
+          "patterns": [
+            "aboutToAppear\\s*\\(",
+            "getPreferences(Sync)?\\s*\\("
+          ]
+        },
+        {
+          "id": "r3",
+          "label": "保存逻辑：putSync 写入并调用 flush() 持久化",
+          "pts": 1,
+          "patterns": [
+            "put(Sync)?\\s*\\(",
+            "flush(Sync)?\\s*\\("
+          ]
+        },
+        {
+          "id": "r4",
+          "label": "读取逻辑：getSync 读取键值并传入默认值",
+          "pts": 1,
+          "patterns": [
+            "get(Sync)?\\s*\\("
+          ]
+        },
+        {
+          "id": "r5",
+          "label": "清空逻辑：deleteSync + flush()，UI 含三个按钮",
+          "pts": 1,
+          "patterns": [
+            "delete(Sync)?\\s*\\(",
+            "Button\\s*\\("
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "title": "① 导入 Kit 与定义状态变量",
+          "note": "Preferences 在 @kit.ArkData 中；pref 保存获取到的首选项实例。",
+          "lines": [
+            "import { preferences } from '@kit.ArkData';",
+            "import { common } from '@kit.AbilityKit';",
+            "",
+            "@Entry",
+            "@Component",
+            "struct Index {",
+            "  @State inputName: string = '';",
+            "  @State savedName: string = '暂无数据';",
+            "  private pref: preferences.Preferences | null = null;"
+          ]
+        },
+        {
+          "title": "② aboutToAppear 页面加载初始化并自动读取",
+          "note": "获取上下文 ctx 后调用 preferences.getPreferencesSync(ctx, { name })，随后立即调用 loadUsername() 回显历史数据（旧版教材 ctx 也可用 getContext(this)）。",
+          "lines": [
+            "  aboutToAppear(): void {",
+            "    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;",
+            "    this.pref = preferences.getPreferencesSync(ctx, { name: 'user_store' });",
+            "    this.loadUsername();",
+            "  }"
+          ]
+        },
+        {
+          "title": "③ 保存、读取、清空三个业务方法",
+          "note": "记住核心铁律：putSync 和 deleteSync 改完内存后，必须紧跟 flush() 才能真正落盘持久化！",
+          "lines": [
+            "  saveUsername(): void {",
+            "    this.pref?.putSync('username', this.inputName);",
+            "    this.pref?.flush();",
+            "    this.savedName = this.inputName;",
+            "  }",
+            "  loadUsername(): void {",
+            "    this.savedName = this.pref?.getSync('username', '暂无数据') as string;",
+            "  }",
+            "  clearUsername(): void {",
+            "    this.pref?.deleteSync('username');",
+            "    this.pref?.flush();",
+            "    this.savedName = '暂无数据';",
+            "  }"
+          ]
+        },
+        {
+          "title": "④ build() 界面：展示文本 + 输入框 + 三个按钮",
+          "note": "Row 水平放“保存用户名”“读取用户名”“清空用户名”三个 Button。",
+          "lines": [
+            "  build() {",
+            "    Column({ space: 14 }) {",
+            "      Text('当前用户名：' + this.savedName).fontSize(20)",
+            "      TextInput({ placeholder: '输入用户名', text: this.inputName })",
+            "        .onChange((val: string) => { this.inputName = val; })",
+            "      Row({ space: 10 }) {",
+            "        Button('保存用户名').onClick(() => this.saveUsername())",
+            "        Button('读取用户名').onClick(() => this.loadUsername())",
+            "        Button('清空用户名').onClick(() => this.clearUsername())",
+            "      }",
+            "    }",
+            "    .padding(20)",
+            "  }",
+            "}"
+          ]
+        }
+      ],
+      "blankTemplates": {
+        "easy": "import { {{0|preferences}} } from '{{1|@kit.ArkData}}';\nimport { common } from '@kit.AbilityKit';\n@Entry\n@Component\nstruct Index {\n  @State inputName: string = '';\n  @State savedName: string = '暂无数据';\n  private pref: preferences.Preferences | null = null;\n  {{2|aboutToAppear}}(): void {\n    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;\n    this.pref = preferences.{{3|getPreferencesSync}}(ctx, { name: 'user_store' });\n    this.loadUsername();\n  }\n  saveUsername(): void {\n    this.pref?.{{4|putSync}}('username', this.inputName);\n    this.pref?.{{5|flush}}();\n    this.savedName = this.inputName;\n  }\n  loadUsername(): void {\n    this.savedName = this.pref?.{{6|getSync}}('username', '暂无数据') as string;\n  }\n  clearUsername(): void {\n    this.pref?.{{7|deleteSync}}('username');\n    this.pref?.{{8|flush}}();\n    this.savedName = '暂无数据';\n  }\n  build() {\n    Column({ space: 14 }) {\n      Text('当前用户名：' + this.savedName).fontSize(20)\n      TextInput({ placeholder: '输入用户名', text: this.inputName }).onChange((v: string) => { this.inputName = v; })\n      Row({ space: 10 }) {\n        Button('保存用户名').onClick(() => this.saveUsername())\n        Button('读取用户名').onClick(() => this.loadUsername())\n        Button('清空用户名').onClick(() => this.clearUsername())\n      }\n    }.padding(20)\n  }\n}",
+        "hard": "import { preferences } from '{{0|@kit.ArkData}}';\nimport { common } from '@kit.AbilityKit';\n@Entry @Component struct Index {\n  @State inputName: string = '';\n  @State savedName: string = '暂无数据';\n  private pref: preferences.Preferences | null = null;\n  {{1|aboutToAppear()}} {\n    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;\n    this.pref = {{2|preferences.getPreferencesSync(ctx, { name: 'user_store' })}};\n    {{3|this.loadUsername()}};\n  }\n  saveUsername() {\n    {{4|this.pref?.putSync('username', this.inputName)}};\n    {{5|this.pref?.flush()}};\n    this.savedName = this.inputName;\n  }\n  loadUsername() {\n    this.savedName = {{6|this.pref?.getSync('username', '暂无数据')}} as string;\n  }\n  clearUsername() {\n    {{7|this.pref?.deleteSync('username')}};\n    {{8|this.pref?.flush()}};\n    this.savedName = '暂无数据';\n  }\n  build() {\n    Column({ space: 14 }) {\n      Text('当前用户名：' + this.savedName)\n      TextInput({ text: this.inputName }).onChange((v: string) => { this.inputName = v; })\n      Row({ space: 10 }) {\n        Button('保存用户名').onClick(() => this.saveUsername())\n        Button('读取用户名').onClick(() => this.loadUsername())\n        Button('清空用户名').onClick(() => this.clearUsername())\n      }\n    }\n  }\n}"
+      },
+      "blankAlts": {
+        "easy": {
+          "3": [
+            "getPreferencesSync",
+            "getPreferences"
+          ],
+          "4": [
+            "putSync",
+            "put"
+          ],
+          "5": [
+            "flush",
+            "flushSync"
+          ],
+          "6": [
+            "getSync",
+            "get"
+          ],
+          "7": [
+            "deleteSync",
+            "delete"
+          ],
+          "8": [
+            "flush",
+            "flushSync"
+          ]
+        },
+        "hard": {
+          "2": [
+            "preferences.getPreferencesSync(ctx, { name: 'user_store' })",
+            "preferences.getPreferencesSync(ctx,{name:\"user_store\"})"
+          ],
+          "4": [
+            "this.pref?.putSync('username', this.inputName)",
+            "this.pref.putSync(\"username\", this.inputName)",
+            "this.pref.putSync('username', this.inputName)"
+          ],
+          "5": [
+            "this.pref?.flush()",
+            "this.pref.flush()",
+            "this.pref?.flushSync()"
+          ],
+          "6": [
+            "this.pref?.getSync('username', '暂无数据')",
+            "this.pref.getSync(\"username\", \"暂无数据\")",
+            "this.pref.getSync('username', '暂无数据')"
+          ],
+          "7": [
+            "this.pref?.deleteSync('username')",
+            "this.pref.deleteSync(\"username\")",
+            "this.pref.deleteSync('username')"
+          ],
+          "8": [
+            "this.pref?.flush()",
+            "this.pref.flush()",
+            "this.pref?.flushSync()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "big4",
+      "title": "大题 4：WebSocket 简易聊天客户端",
+      "tag": "A卷编程4 · 5分必拿",
+      "requirement": "基于讲义 WebSocket 案例，编写鸿蒙页面，实现：输入框发送文本、文本框展示服务端返回带时间戳的消息，监听 open/message/close/error 四个事件，页面销毁关闭连接。",
+      "mnemonic": "导包 NetworkKit，create 建实例；appear 绑四件再 connect，message 拼时间，点击 send 发出去，disappear 调 close！",
+      "rubric": [
+        {
+          "id": "r1",
+          "label": "导入 @kit.NetworkKit 并调用 webSocket.createWebSocket()",
+          "pts": 1,
+          "patterns": [
+            "import\\s*\\{\\s*webSocket\\s*\\}\\s*from\\s*['\"]@kit\\.NetworkKit['\"]",
+            "createWebSocket\\s*\\(\\s*\\)"
+          ]
+        },
+        {
+          "id": "r2",
+          "label": "注册 open / message / close / error 四个事件监听",
+          "pts": 1,
+          "patterns": [
+            "\\.on\\s*\\(\\s*['\"]open['\"]",
+            "\\.on\\s*\\(\\s*['\"]message['\"]",
+            "\\.on\\s*\\(\\s*['\"]close['\"]",
+            "\\.on\\s*\\(\\s*['\"]error['\"]"
+          ]
+        },
+        {
+          "id": "r3",
+          "label": "message 事件中拼接时间戳展示服务端消息",
+          "pts": 1,
+          "patterns": [
+            "(Date|toLocaleTimeString|getHours|time)"
+          ]
+        },
+        {
+          "id": "r4",
+          "label": "调用 connect() 建连，点击按钮调用 send() 发送输入文本",
+          "pts": 1,
+          "patterns": [
+            "\\.connect\\s*\\(",
+            "\\.send\\s*\\("
+          ]
+        },
+        {
+          "id": "r5",
+          "label": "aboutToDisappear() 中调用 close() 关闭连接",
+          "pts": 1,
+          "patterns": [
+            "aboutToDisappear\\s*\\(",
+            "\\.close\\s*\\("
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "title": "① 导入 NetworkKit 与创建 WebSocket 实例",
+          "note": "webSocket 来自 @kit.NetworkKit，用 webSocket.createWebSocket() 创建连接对象。",
+          "lines": [
+            "import { webSocket } from '@kit.NetworkKit';",
+            "",
+            "@Entry",
+            "@Component",
+            "struct Index {",
+            "  @State inputMsg: string = '';",
+            "  @State chatLog: string = '';",
+            "  private ws: webSocket.WebSocket = webSocket.createWebSocket();"
+          ]
+        },
+        {
+          "title": "② aboutToAppear 注册四个事件监听并 connect",
+          "note": "先绑 open / message / close / error，再调 connect()。message 收到服务端数据后用 new Date().toLocaleTimeString() 拼时间戳追加到 chatLog。",
+          "lines": [
+            "  aboutToAppear(): void {",
+            "    this.ws.on('open', () => {",
+            "      this.chatLog += '[系统] 已连接服务器\\n';",
+            "    });",
+            "    this.ws.on('message', (err, value) => {",
+            "      if (!err) {",
+            "        const time = new Date().toLocaleTimeString();",
+            "        this.chatLog += `[${time}] 服务端：${value}\\n`;",
+            "      }",
+            "    });",
+            "    this.ws.on('close', () => {",
+            "      this.chatLog += '[系统] 连接已关闭\\n';",
+            "    });",
+            "    this.ws.on('error', (err) => {",
+            "      this.chatLog += `[错误] ${JSON.stringify(err)}\\n`;",
+            "    });",
+            "    this.ws.connect('ws://127.0.0.1:8080/chat');",
+            "  }"
+          ]
+        },
+        {
+          "title": "③ aboutToDisappear 页面销毁关闭连接",
+          "note": "页面销毁生命周期 aboutToDisappear() 中必须调用 this.ws.close() 释放长连接。",
+          "lines": [
+            "  aboutToDisappear(): void {",
+            "    this.ws.close();",
+            "  }"
+          ]
+        },
+        {
+          "title": "④ build() 展示消息框与发送栏",
+          "note": "Text 展示 chatLog；Row 内放 TextInput 与 Button，点击调用 this.ws.send(this.inputMsg)。",
+          "lines": [
+            "  build() {",
+            "    Column({ space: 12 }) {",
+            "      Text(this.chatLog)",
+            "        .width('100%').height(260).padding(10).backgroundColor('#F5F5F5')",
+            "      Row({ space: 8 }) {",
+            "        TextInput({ placeholder: '输入消息', text: this.inputMsg })",
+            "          .layoutWeight(1)",
+            "          .onChange((val: string) => { this.inputMsg = val; })",
+            "        Button('发送').onClick(() => {",
+            "          this.ws.send(this.inputMsg);",
+            "          this.inputMsg = '';",
+            "        })",
+            "      }",
+            "    }.padding(16)",
+            "  }",
+            "}"
+          ]
+        }
+      ],
+      "blankTemplates": {
+        "easy": "import { {{0|webSocket}} } from '{{1|@kit.NetworkKit}}';\n@Entry @Component struct Index {\n  @State inputMsg: string = '';\n  @State chatLog: string = '';\n  private ws = webSocket.{{2|createWebSocket}}();\n  {{3|aboutToAppear}}(): void {\n    this.ws.on('{{4|open}}', () => { this.chatLog += '[系统] 已连接\\n'; });\n    this.ws.on('{{5|message}}', (err, value) => {\n      if (!err) {\n        const time = new Date().{{6|toLocaleTimeString}}();\n        this.chatLog += `[${time}] ${value}\\n`;\n      }\n    });\n    this.ws.on('{{7|close}}', () => { this.chatLog += '[系统] 已关闭\\n'; });\n    this.ws.on('{{8|error}}', (err) => { this.chatLog += `[错误] ${err}\\n`; });\n    this.ws.{{9|connect}}('ws://127.0.0.1:8080/chat');\n  }\n  {{10|aboutToDisappear}}(): void {\n    this.ws.{{11|close}}();\n  }\n  build() {\n    Column({ space: 12 }) {\n      Text(this.chatLog)\n      Row({ space: 8 }) {\n        TextInput({ text: this.inputMsg }).onChange((v: string) => { this.inputMsg = v; })\n        Button('发送').onClick(() => { this.ws.{{12|send}}(this.inputMsg); })\n      }\n    }\n  }\n}",
+        "hard": "import { webSocket } from '{{0|@kit.NetworkKit}}';\n@Entry @Component struct Index {\n  @State inputMsg: string = '';\n  @State chatLog: string = '';\n  private ws = {{1|webSocket.createWebSocket()}};\n  {{2|aboutToAppear()}} {\n    {{3|this.ws.on('open', () => { this.chatLog += '[系统] 已连接\\n'; })}};\n    this.ws.on('message', (err, value) => {\n      if (!err) {\n        const time = {{4|new Date().toLocaleTimeString()}};\n        this.chatLog += `[${time}] ${value}\\n`;\n      }\n    });\n    this.ws.on('close', () => {});\n    this.ws.on('error', () => {});\n    {{5|this.ws.connect('ws://127.0.0.1:8080/chat')}};\n  }\n  {{6|aboutToDisappear()}} {\n    {{7|this.ws.close()}};\n  }\n  build() {\n    Column({ space: 12 }) {\n      Text(this.chatLog)\n      Row({ space: 8 }) {\n        TextInput({ text: this.inputMsg }).onChange((v: string) => { this.inputMsg = v; })\n        Button('发送').onClick(() => { {{8|this.ws.send(this.inputMsg)}}; })\n      }\n    }\n  }\n}"
+      },
+      "blankAlts": {
+        "easy": {
+          "6": [
+            "toLocaleTimeString",
+            "toLocaleString",
+            "toTimeString"
+          ]
+        },
+        "hard": {
+          "3": [
+            "this.ws.on('open', () => { this.chatLog += '[系统] 已连接\\n'; })",
+            "this.ws.on('open', () => {})"
+          ],
+          "5": [
+            "this.ws.connect('ws://127.0.0.1:8080/chat')",
+            "this.ws.connect(\"ws://127.0.0.1:8080/chat\")"
+          ]
+        }
+      }
+    }
+  ],
+  "refBigQuestions": [
+    {
+      "title": "B卷编程 1：ArkTS 接口 + 类实现（Calc / MyCalc）",
+      "code": "interface Calc {\n  add(a: number, b: number): number;\n  mul(a: number, b: number): number;\n}\nclass MyCalc implements Calc {\n  add(a: number, b: number): number {\n    return a + b;\n  }\n  mul(a: number, b: number): number {\n    return a * b;\n  }\n}\nconst calc = new MyCalc();\nconsole.log('加法：' + calc.add(3, 4));\nconsole.log('乘法：' + calc.mul(3, 4));"
+    },
+    {
+      "title": "B卷编程 2：ArkUI 计数器页面（+1 / -1）",
+      "code": "@Entry\n@Component\nstruct CounterPage {\n  @State count: number = 0;\n  build() {\n    Column({ space: 16 }) {\n      Text(`当前计数：${this.count}`).fontSize(24)\n      Row({ space: 12 }) {\n        Button('-1').onClick(() => { this.count--; })\n        Button('+1').onClick(() => { this.count++; })\n      }\n    }.padding(20)\n  }\n}"
+    },
+    {
+      "title": "B卷编程 3：文件读写（fileIo 读写 test.txt）",
+      "code": "import { fileIo } from '@kit.CoreFileKit';\nimport { common } from '@kit.AbilityKit';\n@Entry @Component struct FilePage {\n  @State input: string = '';\n  @State content: string = '';\n  private getPath(): string {\n    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;\n    return ctx.filesDir + '/test.txt';\n  }\n  writeFile(): void {\n    const file = fileIo.openSync(this.getPath(), fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);\n    fileIo.writeSync(file.fd, this.input);\n    fileIo.closeSync(file);\n  }\n  readFile(): void {\n    this.content = fileIo.readTextSync(this.getPath());\n  }\n  build() {\n    Column({ space: 12 }) {\n      TextInput({ text: this.input }).onChange((v: string) => { this.input = v; })\n      Row({ space: 10 }) {\n        Button('写入文本').onClick(() => this.writeFile())\n        Button('读取文本').onClick(() => this.readFile())\n      }\n      Text(this.content)\n    }.padding(20)\n  }\n}"
+    },
+    {
+      "title": "B卷编程 4：HTTP GET 网络加载图片转 PixelMap",
+      "code": "import { http } from '@kit.NetworkKit';\nimport { image } from '@kit.ImageKit';\n@Entry @Component struct ImgPage {\n  @State pixelMap: image.PixelMap | undefined = undefined;\n  loadImage(): void {\n    const req = http.createHttp();\n    req.request('https://example.com/demo.png', { method: http.RequestMethod.GET }, (err, resp) => {\n      if (!err && resp.result instanceof ArrayBuffer) {\n        const imgSource = image.createImageSource(resp.result);\n        imgSource.createPixelMap().then((pm) => { this.pixelMap = pm; });\n      }\n      req.destroy();\n    });\n  }\n  build() {\n    Column({ space: 12 }) {\n      Button('加载网络图片').onClick(() => this.loadImage())\n      if (this.pixelMap) {\n        Image(this.pixelMap).width(200).height(200)\n      }\n    }.padding(20)\n  }\n}"
+    }
+  ],
+  "mcqs": [
+    {
+      "id": "A1",
+      "source": "A",
+      "num": 1,
+      "q": "鸿蒙应用官方开发工具是（）",
+      "opts": [
+        "VS Code",
+        "DevEco Studio",
+        "Android Studio",
+        "Xcode"
+      ],
+      "ans": "B",
+      "explain": "HarmonyOS 官方统一集成开发环境为 DevEco Studio。"
+    },
+    {
+      "id": "A2",
+      "source": "A",
+      "num": 2,
+      "q": "新建鸿蒙工程默认唯一入口模块名称为（）",
+      "opts": [
+        "feature",
+        "har",
+        "entry",
+        "hsp"
+      ],
+      "ans": "C",
+      "explain": "新建工程默认入口 HAP 模块名为 entry，一个应用中 entry 模块一般唯一。"
+    },
+    {
+      "id": "A3",
+      "source": "A",
+      "num": 3,
+      "q": "ArkTS 是基于哪门语言扩展而来（）",
+      "opts": [
+        "Java",
+        "C++",
+        "TypeScript",
+        "Go"
+      ],
+      "ans": "C",
+      "explain": "ArkTS 是 HarmonyOS 优选主力应用开发语言，围绕 TypeScript 进行静态类型和声明式 UI 扩展。"
+    },
+    {
+      "id": "A4",
+      "source": "A",
+      "num": 4,
+      "q": "下列不属于 ArkTS 基础数据类型的是（）",
+      "opts": [
+        "number",
+        "string",
+        "Object",
+        "boolean"
+      ],
+      "ans": "C",
+      "explain": "number、string、boolean 属于基础类型；Object 属于引用类型（类/对象）。"
+    },
+    {
+      "id": "A5",
+      "source": "A",
+      "num": 5,
+      "q": "用于类属性非空断言的运算符是（）",
+      "opts": [
+        "??",
+        "!",
+        "?.",
+        "?:"
+      ],
+      "ans": "B",
+      "explain": "后缀 ! 是非空断言操作符；?? 是空值合并，?. 是可选链，?: 是三元/可选参数。"
+    },
+    {
+      "id": "A6",
+      "source": "A",
+      "num": 6,
+      "q": "实现代码跨文件复用需要使用 export 和（）关键字",
+      "opts": [
+        "import",
+        "export default",
+        "struct",
+        "@Entry"
+      ],
+      "ans": "A",
+      "explain": "跨文件复用需要一端 export 导出，另一端 import 导入。"
+    },
+    {
+      "id": "A7",
+      "source": "A",
+      "num": 7,
+      "q": "构建页面根组件必须添加的装饰器是（）",
+      "opts": [
+        "@Builder",
+        "@Entry",
+        "@State",
+        "@Component"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】@Entry 修饰页面入口根组件（一个页面只能有一个 @Entry）；@Component 修饰自定义组件但不是页面根入口专属标志。"
+    },
+    {
+      "id": "A8",
+      "source": "A",
+      "num": 8,
+      "q": "用于页面内单行排列组件的布局是（）",
+      "opts": [
+        "Column",
+        "Row",
+        "Stack",
+        "Flex"
+      ],
+      "ans": "B",
+      "explain": "Row 水平单行排列子组件；Column 垂直排列；Stack 层叠布局。"
+    },
+    {
+      "id": "A9",
+      "source": "A",
+      "num": 9,
+      "q": "循环渲染列表数据使用的语法是（）",
+      "opts": [
+        "if else",
+        "ForEach",
+        "@Builder",
+        "Tabs"
+      ],
+      "ans": "B",
+      "explain": "ArkUI 使用 ForEach(arr, itemGenerator, keyGenerator) 循环渲染数组数据。"
+    },
+    {
+      "id": "A10",
+      "source": "A",
+      "num": 10,
+      "q": "@State 修饰的变量作用范围是（）",
+      "opts": [
+        "全局应用",
+        "当前组件内部",
+        "所有子组件",
+        "跨页面共享"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】@State 仅属于当前组件内部私有状态；跨组件需通过 @Prop/@Link/@Provide 等传递，全局才用 AppStorage。"
+    },
+    {
+      "id": "A11",
+      "source": "A",
+      "num": 11,
+      "q": "父子组件单向传参使用装饰器（）",
+      "opts": [
+        "@Link",
+        "@Prop",
+        "@Provide",
+        "@Consume"
+      ],
+      "ans": "B",
+      "explain": "@Prop 为父到子单向同步，子组件修改不会同步回父组件。"
+    },
+    {
+      "id": "A12",
+      "source": "A",
+      "num": 12,
+      "q": "实现父子组件数据双向同步使用（）",
+      "opts": [
+        "@State",
+        "@Prop",
+        "@Link",
+        "@Local"
+      ],
+      "ans": "C",
+      "explain": "@Link 与父组件 @State 建立双向绑定，传递时需加 $ 或 $$ 引用。"
+    },
+    {
+      "id": "A13",
+      "source": "A",
+      "num": 13,
+      "q": "Stage 模型中应用全局配置文件是（）",
+      "opts": [
+        "module.json5",
+        "app.json5",
+        "index.ets",
+        "pack.info"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】app.json5 是 AppScope 下的应用全局配置（包名、版本号、图标）；module.json5 是模块级配置！"
+    },
+    {
+      "id": "A14",
+      "source": "A",
+      "num": 14,
+      "q": "承载页面、提供应用窗口的核心组件是（）",
+      "opts": [
+        "Ability",
+        "UIAbility",
+        "ExtensionAbility",
+        "Page"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】Stage 模型中提供 UI 窗口和页面生命周期的核心组件是 UIAbility（不要选抽象概念 Page 或泛称 Ability）。"
+    },
+    {
+      "id": "A15",
+      "source": "A",
+      "num": 15,
+      "q": "页面跳转、传递参数的载体对象是（）",
+      "opts": [
+        "AppStorage",
+        "Want",
+        "LocalStorage",
+        "PixelMap"
+      ],
+      "ans": "B",
+      "explain": "Want 是对象间信息传递的载体，用于启动 UIAbility 时指定目标与携带 parameters。"
+    },
+    {
+      "id": "A16",
+      "source": "A",
+      "num": 16,
+      "q": "页面内路由跳转使用的 API 是（）",
+      "opts": [
+        "startAbility",
+        "Router.pushUrl",
+        "createAVPlayer",
+        "http.request"
+      ],
+      "ans": "B",
+      "explain": "同一 UIAbility 内部页面路由跳转使用 router.pushUrl()；跨 Ability 才用 startAbility()。"
+    },
+    {
+      "id": "A17",
+      "source": "A",
+      "num": 17,
+      "q": "轻量级键值对持久化存储工具是（）",
+      "opts": [
+        "SQLite",
+        "Preferences",
+        "fileIo",
+        "AVRecorder"
+      ],
+      "ans": "B",
+      "explain": "Preferences（用户首选项）用于轻量级 Key-Value 持久化存储。"
+    },
+    {
+      "id": "A18",
+      "source": "A",
+      "num": 18,
+      "q": "Preferences 修改数据后必须调用哪个方法持久化（）",
+      "opts": [
+        "putSync",
+        "getSync",
+        "flush",
+        "deleteSync"
+      ],
+      "ans": "C",
+      "userMissed": true,
+      "explain": "【易错】putSync 只写入内存，必须调用 flush()（或 flushSync）才会刷入磁盘持久化。"
+    },
+    {
+      "id": "A19",
+      "source": "A",
+      "num": 19,
+      "q": "鸿蒙关系型数据库底层基于（）",
+      "opts": [
+        "MySQL",
+        "SQLite",
+        "Oracle",
+        "Redis"
+      ],
+      "ans": "B",
+      "explain": "HarmonyOS RelationalStore 底层基于 SQLite 组件封装。"
+    },
+    {
+      "id": "A20",
+      "source": "A",
+      "num": 20,
+      "q": "读取应用私有文件目录路径使用（）",
+      "opts": [
+        "context.filesDir",
+        "rawfile",
+        "media",
+        "resources"
+      ],
+      "ans": "A",
+      "explain": "context.filesDir 为应用私有文件存储目录；context.cacheDir 为私有缓存目录。"
+    },
+    {
+      "id": "A21",
+      "source": "A",
+      "num": 21,
+      "q": "访问网络需要在 module.json5 声明权限（）",
+      "opts": [
+        "ohos.permission.CAMERA",
+        "ohos.permission.INTERNET",
+        "ohos.permission.VIBRATE",
+        "ohos.permission.LOCATION"
+      ],
+      "ans": "B",
+      "explain": "访问网络需声明 ohos.permission.INTERNET，且属于 system_grant 权限，无需弹窗。"
+    },
+    {
+      "id": "A22",
+      "source": "A",
+      "num": 22,
+      "q": "HTTP 短连接 GET 请求下载图片，二进制返回数据转换为（）",
+      "opts": [
+        "PixelMap",
+        "Want",
+        "AVPlayer",
+        "XComponent"
+      ],
+      "ans": "A",
+      "userMissed": true,
+      "explain": "【易错】通过 image.createImageSource(arrayBuffer).createPixelMap() 将二进制数据转为 PixelMap 位图交给 Image 显示。（原卷 D 项误印为重复的 PixelMap，已修正为 XComponent）"
+    },
+    {
+      "id": "A23",
+      "source": "A",
+      "num": 23,
+      "q": "WebSocket 的通信特点是（）",
+      "opts": [
+        "单次请求单次响应",
+        "长连接、全双工实时通信",
+        "只能下载不能上传",
+        "只能传输文本"
+      ],
+      "ans": "B",
+      "explain": "WebSocket 握手后建立持久长连接，支持客户端与服务端全双工实时双向通信。"
+    },
+    {
+      "id": "A24",
+      "source": "A",
+      "num": 24,
+      "q": "拨打电话需要引入的工具包是（）",
+      "opts": [
+        "http",
+        "telephonyKit",
+        "MediaKit",
+        "ShareKit"
+      ],
+      "ans": "B",
+      "explain": "拨号/通话管理依赖 TelephonyKit（@kit.TelephonyKit）。"
+    },
+    {
+      "id": "A25",
+      "source": "A",
+      "num": 25,
+      "q": "AVPlayer 播放视频必须搭配的渲染组件是（）",
+      "opts": [
+        "Image",
+        "XComponent",
+        "Video",
+        "Text"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】AVPlayer 负责解码控制，视频画面必须通过 XComponent 获取 surfaceId 进行渲染，而不是 Video 组件。"
+    },
+    {
+      "id": "A26",
+      "source": "A",
+      "num": 26,
+      "q": "调用系统相机拍照无需手动申请权限的组件是（）",
+      "opts": [
+        "AVRecorder",
+        "cameraPicker",
+        "PixelMap",
+        "PhotoAccessHelper"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】cameraPicker 拉起系统相机界面由系统代理拍照，应用无需手动申请相机权限。"
+    },
+    {
+      "id": "A27",
+      "source": "A",
+      "num": 27,
+      "q": "图片处理核心位图对象为（）",
+      "opts": [
+        "ImageSource",
+        "PixelMap",
+        "ImagePacker",
+        "XComponent"
+      ],
+      "ans": "B",
+      "explain": "ImageSource 用于解码创建图片源，解码得到的像素位图对象为 PixelMap，ImagePacker 用于打包压缩。"
+    },
+    {
+      "id": "A28",
+      "source": "A",
+      "num": 28,
+      "q": "实现系统文本、图片分享的工具包是（）",
+      "opts": [
+        "MediaKit",
+        "ShareKit",
+        "NetworkKit",
+        "CameraKit"
+      ],
+      "ans": "B",
+      "explain": "HarmonyOS 系统分享面板由 ShareKit（@kit.ShareKit）提供。"
+    },
+    {
+      "id": "A29",
+      "source": "A",
+      "num": 29,
+      "q": "每个应用独立私有数据隔离机制称为（）",
+      "opts": [
+        "沙箱",
+        "权限",
+        "多模块",
+        "状态管理"
+      ],
+      "ans": "A",
+      "explain": "应用沙箱（Sandbox）隔离机制保证每个应用只能访问自己私有目录的数据。"
+    },
+    {
+      "id": "A30",
+      "source": "A",
+      "num": 30,
+      "q": "仅需在 json 配置、运行无需弹窗的权限是（）",
+      "opts": [
+        "定位",
+        "相机",
+        "网络 INTERNET",
+        "麦克风"
+      ],
+      "ans": "C",
+      "explain": "INTERNET 属于系统授权（system_grant），仅需配置；定位、相机、麦克风属于用户授权（user_grant），需动态弹窗。"
+    },
+    {
+      "id": "A31",
+      "source": "A",
+      "num": 31,
+      "q": "用户拒绝权限后，引导至设置页面的 API 是（）",
+      "opts": [
+        "checkAccessToken",
+        "requestPermissionsFromUser",
+        "requestPermissionOnSetting",
+        "getBundleInfo"
+      ],
+      "ans": "C",
+      "userMissed": true,
+      "explain": "【易错】checkAccessToken 校验权限；requestPermissionsFromUser 首次弹窗申请；被拒后二次拉起设置弹框用 requestPermissionOnSetting！"
+    },
+    {
+      "id": "A32",
+      "source": "A",
+      "num": 32,
+      "q": "存放公共代码、打包复制到所有依赖包的模块是（）",
+      "opts": [
+        "entry",
+        "feature",
+        "HAR 静态库",
+        "HSP 动态库"
+      ],
+      "ans": "C",
+      "explain": "HAR（Harmony Archive）为静态共享包，编译时代码会复制一份打包进每个依赖它的 HAP/HSP 中。"
+    },
+    {
+      "id": "A33",
+      "source": "A",
+      "num": 33,
+      "q": "多模块开发减少包体积、全局共享的共享包是（）",
+      "opts": [
+        "HAR",
+        "HSP",
+        "HAP",
+        "APP"
+      ],
+      "ans": "B",
+      "explain": "HSP（Harmony Shared Package）为动态共享包，运行时全局只保留一份，可显著减少多模块重复打包体积。"
+    },
+    {
+      "id": "A34",
+      "source": "A",
+      "num": 34,
+      "q": "跨模块跳转 UIAbility 依靠（）",
+      "opts": [
+        "import 导入组件",
+        "Want 指定 bundleName、moduleName",
+        "ohpm install",
+        "@Provide 全局存储"
+      ],
+      "ans": "B",
+      "explain": "跨模块拉起另一个 UIAbility 需构造 Want，指定 bundleName、moduleName、abilityName 并调用 startAbility。"
+    },
+    {
+      "id": "A35",
+      "source": "A",
+      "num": 35,
+      "q": "多模块工程配置模块依赖的文件是（）",
+      "opts": [
+        "module.json5",
+        "app.json5",
+        "oh-package.json5",
+        "pack.info"
+      ],
+      "ans": "C",
+      "explain": "模块依赖声明在模块的 oh-package.json5 中的 dependencies 字段。"
+    },
+    {
+      "id": "A36",
+      "source": "A",
+      "num": 36,
+      "q": "未签名 APP 包特点正确的是（）",
+      "opts": [
+        "可上架应用市场",
+        "仅本地测试，无法分发安装",
+        "内置开发者证书",
+        "不需要配置 bundleName"
+      ],
+      "ans": "B",
+      "explain": "未签名的安装包（unsigned）无法在真机正式安装或上架，仅用于构建产物校验或本地测试。"
+    },
+    {
+      "id": "A37",
+      "source": "A",
+      "num": 37,
+      "q": "应用市场上架必须使用（）安装包",
+      "opts": [
+        "未签名 APP",
+        "签名 APP",
+        "单独 HAP",
+        "单独 HSP"
+      ],
+      "ans": "B",
+      "explain": "上架 AppGallery 必须提交经过发布证书签名的 .app 安装包。"
+    },
+    {
+      "id": "A38",
+      "source": "A",
+      "num": 38,
+      "q": "AppGallery Connect 简称（）",
+      "opts": [
+        "AGC",
+        "DevEco",
+        "ArkUI",
+        "ArkTS"
+      ],
+      "ans": "A",
+      "explain": "华为应用市场开发者服务平台 AppGallery Connect 简称为 AGC。"
+    },
+    {
+      "id": "A39",
+      "source": "A",
+      "num": 39,
+      "q": "下列属于 V2 版本状态装饰器的是（）",
+      "opts": [
+        "@State",
+        "@ObservedV2",
+        "@Link",
+        "@Prop"
+      ],
+      "ans": "B",
+      "explain": "@State、@Link、@Prop 属于 V1；@ObservedV2、@Trace、@Local、@Param、@Monitor 属于 V2。"
+    },
+    {
+      "id": "A40",
+      "source": "A",
+      "num": 40,
+      "q": "存储全局持久化 UI 状态使用（）",
+      "opts": [
+        "LocalStorage",
+        "PersistenceStorage",
+        "@Local",
+        "ForEach"
+      ],
+      "ans": "B",
+      "explain": "V1 全局持久化 UI 状态使用 PersistentStorage/PersistenceStorage；LocalStorage 仅页面级内存共享。"
+    },
+    {
+      "id": "B1",
+      "source": "B",
+      "num": 1,
+      "q": "HarmonyOS NEXT 官方 IDE 是？",
+      "opts": [
+        "HBuilderX",
+        "DevEco Studio",
+        "Android Studio",
+        "VS Code"
+      ],
+      "ans": "B",
+      "explain": "DevEco Studio 是 HarmonyOS 官方 IDE。"
+    },
+    {
+      "id": "B2",
+      "source": "B",
+      "num": 2,
+      "q": "鸿蒙工程中存放页面代码的默认模块是？",
+      "opts": [
+        "HSP",
+        "HAR",
+        "entry",
+        "feature"
+      ],
+      "ans": "C",
+      "explain": "默认入口模块为 entry。"
+    },
+    {
+      "id": "B3",
+      "source": "B",
+      "num": 3,
+      "q": "ArkTS 在 TS 基础上新增的核心约束不包含？",
+      "opts": [
+        "静态类型",
+        "空安全",
+        "原生指针",
+        "标准类库"
+      ],
+      "ans": "C",
+      "userMissed": true,
+      "explain": "【易错】ArkTS 是高级语言，强调静态类型、空安全与标准类库，不包含 C/C++ 的原生指针操作！"
+    },
+    {
+      "id": "B4",
+      "source": "B",
+      "num": 4,
+      "q": "下列属于引用数据类型的是？",
+      "opts": [
+        "string",
+        "number",
+        "class 对象",
+        "boolean"
+      ],
+      "ans": "C",
+      "explain": "string、number、boolean 为值/基础类型；class 实例对象为引用类型。"
+    },
+    {
+      "id": "B5",
+      "source": "B",
+      "num": 5,
+      "q": "可选链操作符是？",
+      "opts": [
+        "??",
+        "?.",
+        "!",
+        "?:"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】?. 是可选链（对象为空时不报错返回 undefined）；?? 是空值合并；! 是非空断言。"
+    },
+    {
+      "id": "B6",
+      "source": "B",
+      "num": 6,
+      "q": "想要外部访问自定义模块函数，需要使用？",
+      "opts": [
+        "import",
+        "export",
+        "struct",
+        "@Entry"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】“外部想访问它”，本模块要先用 export 暴露出去；外部文件再用 import 引入。"
+    },
+    {
+      "id": "B7",
+      "source": "B",
+      "num": 7,
+      "q": "仅能修饰页面入口自定义组件的装饰器？",
+      "opts": [
+        "@Component",
+        "@Entry",
+        "@Builder",
+        "@State"
+      ],
+      "ans": "B",
+      "explain": "@Entry 专用于标记页面入口组件。"
+    },
+    {
+      "id": "B8",
+      "source": "B",
+      "num": 8,
+      "q": "垂直排列所有组件的布局容器？",
+      "opts": [
+        "Row",
+        "Column",
+        "Stack",
+        "Grid"
+      ],
+      "ans": "B",
+      "explain": "Column 沿垂直方向依次排布子组件。"
+    },
+    {
+      "id": "B9",
+      "source": "B",
+      "num": 9,
+      "q": "循环渲染数组多条数据使用？",
+      "opts": [
+        "if",
+        "ForEach",
+        "Tabs",
+        "Scroll"
+      ],
+      "ans": "B",
+      "explain": "ForEach 用于遍历数组动态渲染多个组件。"
+    },
+    {
+      "id": "B10",
+      "source": "B",
+      "num": 10,
+      "q": "@State 变量的作用域范围？",
+      "opts": [
+        "全局",
+        "当前 struct 组件",
+        "所有页面",
+        "子组件全局"
+      ],
+      "ans": "B",
+      "explain": "@State 变量为当前所属 struct 组件内部私有状态。"
+    },
+    {
+      "id": "B11",
+      "source": "B",
+      "num": 11,
+      "q": "父向子单向传递数据，子组件使用？",
+      "opts": [
+        "@Link",
+        "@Prop",
+        "@Provide",
+        "@Consume"
+      ],
+      "ans": "B",
+      "explain": "@Prop 实现父向子的单向数据同步。"
+    },
+    {
+      "id": "B12",
+      "source": "B",
+      "num": 12,
+      "q": "父子组件双向数据绑定装饰器？",
+      "opts": [
+        "@State",
+        "@Prop",
+        "@Link",
+        "@Local"
+      ],
+      "ans": "C",
+      "explain": "@Link 实现父子组件间双向数据同步。"
+    },
+    {
+      "id": "B13",
+      "source": "B",
+      "num": 13,
+      "q": "Stage 模型中模块级配置文件？",
+      "opts": [
+        "app.json5",
+        "module.json5",
+        "index.ets",
+        "pack.info"
+      ],
+      "ans": "B",
+      "explain": "module.json5 为模块级配置（abilities、权限等）；app.json5 为应用全局配置。"
+    },
+    {
+      "id": "B14",
+      "source": "B",
+      "num": 14,
+      "q": "承载窗口、页面生命周期的核心单元？",
+      "opts": [
+        "ExtensionAbility",
+        "UIAbility",
+        "Page",
+        "Component"
+      ],
+      "ans": "B",
+      "explain": "UIAbility 负责管理 WindowStage 窗口与前后台生命周期。"
+    },
+    {
+      "id": "B15",
+      "source": "B",
+      "num": 15,
+      "q": "跨页面跳转、参数传递载体是？",
+      "opts": [
+        "AppStorage",
+        "Want",
+        "PixelMap",
+        "preferences"
+      ],
+      "ans": "B",
+      "explain": "Want 用于组件启动和参数传递。"
+    },
+    {
+      "id": "B16",
+      "source": "B",
+      "num": 16,
+      "q": "单应用内多页面路由 API？",
+      "opts": [
+        "startAbility",
+        "Router.pushUrl",
+        "http.request",
+        "play()"
+      ],
+      "ans": "B",
+      "explain": "应用单 UIAbility 内页面切换使用 router.pushUrl()。"
+    },
+    {
+      "id": "B17",
+      "source": "B",
+      "num": 17,
+      "q": "轻量 K-V 本地持久化工具？",
+      "opts": [
+        "SQLite",
+        "Preferences",
+        "fileIo",
+        "AVPlayer"
+      ],
+      "ans": "B",
+      "explain": "Preferences 适合轻量级键值对存储。"
+    },
+    {
+      "id": "B18",
+      "source": "B",
+      "num": 18,
+      "q": "Preferences 修改数据后持久化方法？",
+      "opts": [
+        "putSync",
+        "getSync",
+        "flushSync",
+        "deleteSync"
+      ],
+      "ans": "C",
+      "explain": "修改数据后须调用 flush / flushSync 落盘持久化。"
+    },
+    {
+      "id": "B19",
+      "source": "B",
+      "num": 19,
+      "q": "鸿蒙关系数据库底层内核？",
+      "opts": [
+        "MySQL",
+        "SQLite",
+        "Redis",
+        "PostgreSQL"
+      ],
+      "ans": "B",
+      "explain": "鸿蒙关系型数据库基于 SQLite。"
+    },
+    {
+      "id": "B20",
+      "source": "B",
+      "num": 20,
+      "q": "获取应用私有缓存目录属性？",
+      "opts": [
+        "filesDir",
+        "cacheDir",
+        "rawfile",
+        "media"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】题目问的是“缓存目录”！filesDir 是文件目录，cacheDir 才是缓存目录！"
+    },
+    {
+      "id": "B21",
+      "source": "B",
+      "num": 21,
+      "q": "网络访问必须声明权限？",
+      "opts": [
+        "CAMERA",
+        "INTERNET",
+        "VIBRATE",
+        "LOCATION"
+      ],
+      "ans": "B",
+      "explain": "必须声明 ohos.permission.INTERNET。"
+    },
+    {
+      "id": "B22",
+      "source": "B",
+      "num": 22,
+      "q": "HTTP 请求二进制图片转图像对象？",
+      "opts": [
+        "PixelMap",
+        "Want",
+        "XComponent",
+        "AVRecorder"
+      ],
+      "ans": "A",
+      "explain": "二进制图像数据经 ImageSource 解码生成 PixelMap 对象供 Image 显示。"
+    },
+    {
+      "id": "B23",
+      "source": "B",
+      "num": 23,
+      "q": "WebSocket 通信核心优势？",
+      "opts": [
+        "短连接",
+        "长连接全双工实时",
+        "仅上传",
+        "仅下载"
+      ],
+      "ans": "B",
+      "explain": "WebSocket 支持长连接、全双工实时通信。"
+    },
+    {
+      "id": "B24",
+      "source": "B",
+      "num": 24,
+      "q": "拨打电话依赖 Kit？",
+      "opts": [
+        "NetworkKit",
+        "TelephonyKit",
+        "MediaKit",
+        "ShareKit"
+      ],
+      "ans": "B",
+      "explain": "拨打电话使用 @kit.TelephonyKit。"
+    },
+    {
+      "id": "B25",
+      "source": "B",
+      "num": 25,
+      "q": "AVPlayer 播放视频必须配套组件？",
+      "opts": [
+        "Image",
+        "XComponent",
+        "Text",
+        "Button"
+      ],
+      "ans": "B",
+      "explain": "AVPlayer 需绑定 XComponent 的 surfaceId 才能渲染视频画面。"
+    },
+    {
+      "id": "B26",
+      "source": "B",
+      "num": 26,
+      "q": "无需动态申请相机权限的工具？",
+      "opts": [
+        "AVRecorder",
+        "cameraPicker",
+        "ImageSource",
+        "ShareKit"
+      ],
+      "ans": "B",
+      "explain": "cameraPicker 调用系统相机界面，无需应用单独申请相机权限。"
+    },
+    {
+      "id": "B27",
+      "source": "B",
+      "num": 27,
+      "q": "图片解码后位图对象？",
+      "opts": [
+        "ImageSource",
+        "PixelMap",
+        "ImagePacker",
+        "fileIo"
+      ],
+      "ans": "B",
+      "explain": "解码后可直接展示和编辑的位图对象为 PixelMap。"
+    },
+    {
+      "id": "B28",
+      "source": "B",
+      "num": 28,
+      "q": "实现图文、文本系统分享的工具包？",
+      "opts": [
+        "MediaKit",
+        "ShareKit",
+        "CameraKit",
+        "DataKit"
+      ],
+      "ans": "B",
+      "explain": "系统分享能力在 ShareKit 中提供。"
+    },
+    {
+      "id": "B29",
+      "source": "B",
+      "num": 29,
+      "q": "应用私有目录隔离安全机制？",
+      "opts": [
+        "权限",
+        "沙箱",
+        "多模块",
+        "状态管理"
+      ],
+      "ans": "B",
+      "explain": "应用沙箱隔离各自私有目录数据。"
+    },
+    {
+      "id": "B30",
+      "source": "B",
+      "num": 30,
+      "q": "编译时复制到所有依赖包的静态共享包？",
+      "opts": [
+        "HSP",
+        "HAR",
+        "entry HAP",
+        "feature HAP"
+      ],
+      "ans": "B",
+      "explain": "HAR 静态共享包会在编译时被拷贝到所有引用模块中。"
+    },
+    {
+      "id": "B31",
+      "source": "B",
+      "num": 31,
+      "q": "用户拒绝权限后跳转系统设置 API？",
+      "opts": [
+        "checkAccessToken",
+        "requestPermissionsFromUser",
+        "requestPermissionOnSetting",
+        "getBundleInfo"
+      ],
+      "ans": "C",
+      "explain": "拒绝后再次引导授权跳转设置使用 requestPermissionOnSetting。"
+    },
+    {
+      "id": "B32",
+      "source": "B",
+      "num": 32,
+      "q": "多工程共用、只存一份代码的动态共享包？",
+      "opts": [
+        "HAR",
+        "HSP",
+        "HAP",
+        "APP"
+      ],
+      "ans": "B",
+      "explain": "HSP 动态共享包在包中只保存一份共享代码与资源。"
+    },
+    {
+      "id": "B33",
+      "source": "B",
+      "num": 33,
+      "q": "配置模块间依赖的文件？",
+      "opts": [
+        "app.json5",
+        "module.json5",
+        "oh-package.json5",
+        "pack.info"
+      ],
+      "ans": "C",
+      "explain": "依赖关系写在 oh-package.json5 中。"
+    },
+    {
+      "id": "B34",
+      "source": "B",
+      "num": 34,
+      "q": "跨模块跳转 UIAbility 依靠 Want 中哪个字段区分模块？",
+      "opts": [
+        "bundleName",
+        "moduleName",
+        "abilityName",
+        "parameters"
+      ],
+      "ans": "B",
+      "explain": "moduleName 区分目标 UIAbility 所在的模块（如 entry 或 feature）。"
+    },
+    {
+      "id": "B35",
+      "source": "B",
+      "num": 35,
+      "q": "仅本地调试、无法上架的安装包？",
+      "opts": [
+        "签名 APP",
+        "unsigned 未签名 APP",
+        "HAP",
+        "HSP"
+      ],
+      "ans": "B",
+      "explain": "未签名 APP 无法上架应用市场，仅限本地调试构建。"
+    },
+    {
+      "id": "B36",
+      "source": "B",
+      "num": 36,
+      "q": "上架应用市场必须上传？",
+      "opts": [
+        "未签名包",
+        "签名 APP 包",
+        "单独 HAR",
+        "单独 HSP"
+      ],
+      "ans": "B",
+      "explain": "上架必须使用正式签名的 .app 包。"
+    },
+    {
+      "id": "B37",
+      "source": "B",
+      "num": 37,
+      "q": "华为应用开发者平台简称？",
+      "opts": [
+        "DevEco",
+        "AGC",
+        "ArkUI",
+        "ArkTS"
+      ],
+      "ans": "B",
+      "userMissed": true,
+      "explain": "【易错】DevEco 是开发工具 IDE；AGC（AppGallery Connect）才是华为应用开发者服务平台！"
+    },
+    {
+      "id": "B38",
+      "source": "B",
+      "num": 38,
+      "q": "V2 状态管理监听变量修改装饰器？",
+      "opts": [
+        "@State",
+        "@Monitor",
+        "@Link",
+        "@Prop"
+      ],
+      "ans": "B",
+      "explain": "V2 中使用 @Monitor 监听状态变量变化（对应 V1 的 @Watch）。"
+    },
+    {
+      "id": "B39",
+      "source": "B",
+      "num": 39,
+      "q": "应用全局持久化状态存储 V2？",
+      "opts": [
+        "LocalStorage",
+        "PersistenceV2",
+        "AppStorage",
+        "@Local"
+      ],
+      "ans": "B",
+      "explain": "状态管理 V2 提供 PersistenceV2 用于全局持久化状态存储。"
+    },
+    {
+      "id": "B40",
+      "source": "B",
+      "num": 40,
+      "q": "用于展示多条滚动列表的容器组件？",
+      "opts": [
+        "Row",
+        "List",
+        "Stack",
+        "Tabs"
+      ],
+      "ans": "B",
+      "explain": "List 专用于渲染可滚动的多条列表项（内部常配合 ListItem）。"
+    },
+    {
+      "id": "E1",
+      "source": "E",
+      "num": 1,
+      "q": "ArkTS 中用于实现“左值非 null/undefined 取左值，否则取右值”的运算符是（）",
+      "opts": [
+        "?.",
+        "??",
+        "!",
+        "&&"
+      ],
+      "ans": "B",
+      "explain": "?? 为空值合并运算符，仅在左侧为 null 或 undefined 时取右侧默认值（区别于 ||）。"
+    },
+    {
+      "id": "E2",
+      "source": "E",
+      "num": 2,
+      "q": "ArkTS 中类实现一个或多个接口使用的关键字是（）",
+      "opts": [
+        "extends",
+        "implements",
+        "export",
+        "abstract"
+      ],
+      "ans": "B",
+      "explain": "类继承类用 extends（单继承），类实现接口用 implements。"
+    },
+    {
+      "id": "E3",
+      "source": "E",
+      "num": 3,
+      "q": "关于 ArkTS 抽象类的说法，正确的是（）",
+      "opts": [
+        "抽象类可以直接用 new 实例化",
+        "抽象方法必须包含大括号实现体",
+        "抽象类可以包含抽象方法和普通方法",
+        "子类继承抽象类后无需实现抽象方法"
+      ],
+      "ans": "C",
+      "explain": "抽象类不能直接实例化，可包含抽象方法（无方法体）和具体方法，非抽象子类必须实现全部抽象方法。"
+    },
+    {
+      "id": "E4",
+      "source": "E",
+      "num": 4,
+      "q": "想要一个文件只默认导出一个对象或类，使用（）",
+      "opts": [
+        "export default",
+        "import *",
+        "module.exports",
+        "require"
+      ],
+      "ans": "A",
+      "explain": "ArkTS 使用 ES 模块语法，默认导出使用 export default，导入时无需花括号。"
+    },
+    {
+      "id": "E5",
+      "source": "E",
+      "num": 5,
+      "q": "ArkUI 中实现子组件层叠叠加显示的布局容器是（）",
+      "opts": [
+        "Row",
+        "Column",
+        "Stack",
+        "List"
+      ],
+      "ans": "C",
+      "explain": "Stack 堆叠容器可以让后加入的子组件覆盖在前一个之上，适合角标、浮层。"
+    },
+    {
+      "id": "E6",
+      "source": "E",
+      "num": 6,
+      "q": "实现底部或顶部页签切换导航的 ArkUI 组件是（）",
+      "opts": [
+        "Grid",
+        "Tabs",
+        "Scroll",
+        "Stack"
+      ],
+      "ans": "B",
+      "explain": "Tabs 配合 TabContent 实现页签切换视图。"
+    },
+    {
+      "id": "E7",
+      "source": "E",
+      "num": 7,
+      "q": "用于抽取自定义组件内可复用 UI 结构片段的轻量级装饰器是（）",
+      "opts": [
+        "@Entry",
+        "@Builder",
+        "@State",
+        "@Watch"
+      ],
+      "ans": "B",
+      "explain": "@Builder 定义轻量级 UI 构建函数，无需独立自定义组件生命周期开销。"
+    },
+    {
+      "id": "E8",
+      "source": "E",
+      "num": 8,
+      "q": "自定义组件生命周期中，在 build() 首次执行之前触发的函数是（）",
+      "opts": [
+        "aboutToAppear",
+        "aboutToDisappear",
+        "onPageHide",
+        "onDestroy"
+      ],
+      "ans": "A",
+      "explain": "组件创建后、build() 执行前触发 aboutToAppear()；销毁前触发 aboutToDisappear()。"
+    },
+    {
+      "id": "E9",
+      "source": "E",
+      "num": 9,
+      "q": "实现跨多层级的祖先组件与后代组件双向数据同步应使用（）",
+      "opts": [
+        "@Prop / @Link",
+        "@Provide / @Consume",
+        "@State / @Prop",
+        "@Local / @Param"
+      ],
+      "ans": "B",
+      "explain": "@Provide 和 @Consume 支持跨组件层级双向同步，无需逐层传参。"
+    },
+    {
+      "id": "E10",
+      "source": "E",
+      "num": 10,
+      "q": "V1 状态管理中，用来监听某个 @State/@Prop/@Link 变量变化并触发回调的装饰器是（）",
+      "opts": [
+        "@Monitor",
+        "@Watch",
+        "@Builder",
+        "@Trace"
+      ],
+      "ans": "B",
+      "explain": "V1 使用 @Watch(\"回调函数名\")；V2 才使用 @Monitor。"
+    },
+    {
+      "id": "E11",
+      "source": "E",
+      "num": 11,
+      "q": "V1 中要观察嵌套类对象内部属性变化并触发子组件刷新，需配合使用的装饰器是（）",
+      "opts": [
+        "@Observed 与 @ObjectLink",
+        "@Provide 与 @Consume",
+        "@ObservedV2 与 @Param",
+        "@Entry 与 @Local"
+      ],
+      "ans": "A",
+      "explain": "V1 嵌套对象属性观测依赖 @Observed 修饰类 + 子组件 @ObjectLink 接收。"
+    },
+    {
+      "id": "E12",
+      "source": "E",
+      "num": 12,
+      "q": "状态管理 V2 中，用于在 @ComponentV2 组件内部声明私有状态的装饰器是（）",
+      "opts": [
+        "@State",
+        "@Local",
+        "@Link",
+        "@Prop"
+      ],
+      "ans": "B",
+      "explain": "V2 中使用 @Local 替代 V1 的 @State 作为组件内部状态；@Param 接收外部参数。"
+    },
+    {
+      "id": "E13",
+      "source": "E",
+      "num": 13,
+      "q": "应用级内存全局 UI 状态共享（非持久化）在 V1 中使用（）",
+      "opts": [
+        "AppStorage",
+        "LocalStorage",
+        "Preferences",
+        "Want"
+      ],
+      "ans": "A",
+      "explain": "AppStorage 是应用级全局内存状态；LocalStorage 是页面/UIAbility 级内存状态；Preferences/PersistentStorage 才是持久化。"
+    },
+    {
+      "id": "E14",
+      "source": "E",
+      "num": 14,
+      "q": "Stage 模型 UIAbility 中负责加载应用首页页面（loadContent）的回调是（）",
+      "opts": [
+        "onCreate",
+        "onWindowStageCreate",
+        "onBackground",
+        "onDestroy"
+      ],
+      "ans": "B",
+      "explain": "在 onWindowStageCreate(windowStage) 中调用 windowStage.loadContent(\"pages/Index\") 加载入口页面。"
+    },
+    {
+      "id": "E15",
+      "source": "E",
+      "num": 15,
+      "q": "应用切换到后台时，UIAbility 触发的生命周期回调是（）",
+      "opts": [
+        "onForeground",
+        "onBackground",
+        "onWindowStageDestroy",
+        "aboutToAppear"
+      ],
+      "ans": "B",
+      "explain": "切回前台触发 onForeground，退到后台触发 onBackground。"
+    },
+    {
+      "id": "E16",
+      "source": "E",
+      "num": 16,
+      "q": "通过 Router 跳转到新页面后，在目标页面接收上一页传入参数使用（）",
+      "opts": [
+        "router.back()",
+        "router.getParams()",
+        "want.parameters",
+        "context.filesDir"
+      ],
+      "ans": "B",
+      "explain": "Router 传参在目标页用 router.getParams() 获取；返回上一页用 router.back()。"
+    },
+    {
+      "id": "E17",
+      "source": "E",
+      "num": 17,
+      "q": "关闭当前页面并返回上一级路由页面的 API 是（）",
+      "opts": [
+        "router.pushUrl()",
+        "router.replaceUrl()",
+        "router.back()",
+        "router.clear()"
+      ],
+      "ans": "C",
+      "explain": "router.back() 返回上一页；replaceUrl() 会替换当前页并销毁旧页。"
+    },
+    {
+      "id": "E18",
+      "source": "E",
+      "num": 18,
+      "q": "下列沙箱目录中，适合存放随时可清理的临时网络缓存图片的是（）",
+      "opts": [
+        "context.filesDir",
+        "context.cacheDir",
+        "resources/rawfile",
+        "oh-package.json5"
+      ],
+      "ans": "B",
+      "explain": "cacheDir 存放缓存文件（空间紧张时系统可清理）；filesDir 存放持久性业务文件。"
+    },
+    {
+      "id": "E19",
+      "source": "E",
+      "num": 19,
+      "q": "鸿蒙关系型数据库 RelationalStore 构建查询/修改/删除条件使用的对象是（）",
+      "opts": [
+        "RdbPredicates",
+        "ValuesBucket",
+        "ResultSet",
+        "Preferences"
+      ],
+      "ans": "A",
+      "explain": "RdbPredicates 构建谓词条件（equalTo 等）；ValuesBucket 存写入数据；ResultSet 为查询结果集。"
+    },
+    {
+      "id": "E20",
+      "source": "E",
+      "num": 20,
+      "q": "使用 fileIo 操作应用沙箱文件读写后，为防止文件句柄泄漏必须调用（）",
+      "opts": [
+        "fileIo.flushSync()",
+        "fileIo.closeSync()",
+        "fileIo.unlinkSync()",
+        "req.destroy()"
+      ],
+      "ans": "B",
+      "explain": "openSync 打开文件后必须用 closeSync(file) 关闭文件描述符。"
+    },
+    {
+      "id": "E21",
+      "source": "E",
+      "num": 21,
+      "q": "使用 @kit.NetworkKit 发起 HTTP 请求提交表单 JSON 数据，method 常设置为（）",
+      "opts": [
+        "http.RequestMethod.GET",
+        "http.RequestMethod.POST",
+        "http.RequestMethod.CONNECT",
+        "http.RequestMethod.OPEN"
+      ],
+      "ans": "B",
+      "explain": "提交数据一般使用 RequestMethod.POST，请求结束后须调用 req.destroy()。"
+    },
+    {
+      "id": "E22",
+      "source": "E",
+      "num": 22,
+      "q": "HTTP 请求完成后应当调用哪个方法释放底层连接资源（）",
+      "opts": [
+        "req.close()",
+        "req.destroy()",
+        "req.flush()",
+        "req.stop()"
+      ],
+      "ans": "B",
+      "explain": "HttpRequest 使用完必须调用 req.destroy() 销毁释放资源（注意 WebSocket 才用 close()）。"
+    },
+    {
+      "id": "E23",
+      "source": "E",
+      "num": 23,
+      "q": "使用 @kit.ImageKit 将二进制 ArrayBuffer 转为 PixelMap 的第一步是先创建（）",
+      "opts": [
+        "ImagePacker",
+        "ImageSource",
+        "XComponent",
+        "AVPlayer"
+      ],
+      "ans": "B",
+      "explain": "先 image.createImageSource(buffer) 创建 ImageSource，再调用 createPixelMap() 得到位图。"
+    },
+    {
+      "id": "E24",
+      "source": "E",
+      "num": 24,
+      "q": "从系统图库选择图片且无需手动申请存储读取权限的组件工具是（）",
+      "opts": [
+        "PhotoViewPicker",
+        "AVRecorder",
+        "fileIo",
+        "RdbPredicates"
+      ],
+      "ans": "A",
+      "explain": "PhotoViewPicker（@kit.MediaLibraryKit）拉起系统图库选择器，无需申请图库读取权限。"
+    },
+    {
+      "id": "E25",
+      "source": "E",
+      "num": 25,
+      "q": "在 module.json5 中申请 user_grant 动态权限时，除 name 外还必须配置（）",
+      "opts": [
+        "reason 和 usedScene",
+        "bundleName 和 versionCode",
+        "dependencies 和 main",
+        "icon 和 label"
+      ],
+      "ans": "A",
+      "explain": "用户授权类权限必须在 requestPermissions 中填写 reason（申请原因）和 usedScene（使用场景）。"
+    },
+    {
+      "id": "E26",
+      "source": "E",
+      "num": 26,
+      "q": "判断应用是否已被授予某项权限，返回 GRANT_PERMISSION 或 PERMISSION_DENIED 的 API 是（）",
+      "opts": [
+        "checkAccessToken",
+        "requestPermissionsFromUser",
+        "requestPermissionOnSetting",
+        "startAbility"
+      ],
+      "ans": "A",
+      "explain": "abilityAccessCtrl.createAtManager().checkAccessToken() 用于校验权限当前授予状态。"
+    },
+    {
+      "id": "E27",
+      "source": "E",
+      "num": 27,
+      "q": "同一个鸿蒙应用中，除唯一入口 entry 模块外，按需加载的业务能力模块类型通常是（）",
+      "opts": [
+        "feature HAP",
+        "HAR",
+        "app.json5",
+        "pack.info"
+      ],
+      "ans": "A",
+      "explain": "HAP 分为 entry（唯一主入口）和 feature（按需分发的特性模块）。"
+    },
+    {
+      "id": "E28",
+      "source": "E",
+      "num": 28,
+      "q": "在 DevEco Studio 中安装第三方或本地共享包依赖的包管理器命令是（）",
+      "opts": [
+        "ohpm install",
+        "npm init",
+        "pip install",
+        "gradle build"
+      ],
+      "ans": "A",
+      "explain": "鸿蒙生态包管理工具为 ohpm（OpenHarmony Package Manager）。"
+    },
+    {
+      "id": "E29",
+      "source": "E",
+      "num": 29,
+      "q": "在 AGC 申请调试或发布签名时，描述文件（Profile）的常见后缀名是（）",
+      "opts": [
+        ".p7b",
+        ".hap",
+        ".ets",
+        ".json5"
+      ],
+      "ans": "A",
+      "explain": "鸿蒙签名包含密钥库 .p12、证书 .cer 和 Profile 描述文件 .p7b。"
+    },
+    {
+      "id": "E30",
+      "source": "E",
+      "num": 30,
+      "q": "在 UIAbility 中调用 startAbility(want) 启动其他模块的页面时，context 类型应为（）",
+      "opts": [
+        "common.UIAbilityContext",
+        "preferences.Preferences",
+        "http.HttpRequest",
+        "image.PixelMap"
+      ],
+      "ans": "A",
+      "explain": "页面中可通过 this.getUIContext().getHostContext() as common.UIAbilityContext 获取上下文后调用 startAbility。"
+    }
+  ],
+  "fills": [
+    {
+      "id": "FA1",
+      "source": "A",
+      "title": "A卷填空 1：ArkTS 基础（3 空）",
+      "code": "// 使用空值合并运算符，变量a为空则赋值10\nlet a: number | null = null;\nlet res = a {{0}} 10;\n// 定义导出加法函数\n{{1}} function add(x:number,y:number):number{\n  return x+y;\n}\n// 导入加法函数\n{{2}} {add} from './utils'",
+      "blanks": [
+        {
+          "answers": [
+            "??"
+          ],
+          "hint": "空值合并运算符"
+        },
+        {
+          "answers": [
+            "export"
+          ],
+          "hint": "导出关键字"
+        },
+        {
+          "answers": [
+            "import"
+          ],
+          "hint": "导入关键字"
+        }
+      ],
+      "explain": "空值合并运算符为 ??；模块导出用 export，外部引入用 import。"
+    },
+    {
+      "id": "FA2",
+      "source": "A",
+      "title": "A卷填空 2：ArkUI 基础组件（3 空）",
+      "code": "@Entry\n@Component\nstruct Demo{\n  @State msg:string = \"测试文字\";\n  build(){\n    // 水平布局\n    {{0}}(){\n      Text(this.msg).fontSize(24)\n      // 可点击按钮\n      {{1}}(\"点击修改\")\n        .onClick(()=>{\n          // 循环渲染标识\n          {{2}}([1,2,3],(item:number)=>{\n            Text(item.toString())\n          },item=>item.toString())\n        })\n    }\n  }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "Row"
+          ],
+          "hint": "水平单行布局容器（首字母大写）"
+        },
+        {
+          "answers": [
+            "Button"
+          ],
+          "hint": "按钮组件（首字母大写）"
+        },
+        {
+          "answers": [
+            "ForEach"
+          ],
+          "hint": "循环渲染语法（注意大小写）"
+        }
+      ],
+      "explain": "水平容器为 Row，按钮为 Button，列表循环渲染为 ForEach（注意原卷把 ForEach 写在 onClick 内仅为简化考查关键字拼写）。"
+    },
+    {
+      "id": "FA3",
+      "source": "A",
+      "title": "A卷填空 3：状态管理 V1（3 空）",
+      "code": "// 父组件双向同步子组件变量\n@Component\nstruct Son{\n  {{0}} text:string;\n  build(){\n    TextInput(${{1}}this.text)\n  }\n}\n@Entry\n@Component\nstruct Father{\n  @State t:string = \"hello\";\n  build(){\n    Son({{{2}}:this.t})\n  }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "@Link"
+          ],
+          "hint": "子组件双向绑定装饰器"
+        },
+        {
+          "answers": [
+            "$",
+            "$$"
+          ],
+          "hint": "组件内双向绑定语法符号（原卷已有1个$，填$构成$$）"
+        },
+        {
+          "answers": [
+            "text"
+          ],
+          "hint": "子组件接收的属性名"
+        }
+      ],
+      "explain": "子组件用 @Link 声明双向同步变量；TextInput 双向绑定语法为 $$this.text（因题干已印有一个 $，此处填 $ 或 $$ 均判对）；父组件传参对象键名需与子组件属性名 text 一致。"
+    },
+    {
+      "id": "FA4",
+      "source": "A",
+      "title": "A卷填空 4：Preferences 存储（3 空）",
+      "code": "import {preferences} from '@kit.ArkData';\nasync function saveData(){\n  let opt:preferences.Options = {name:\"store\"};\n  // 获取Preferences实例\n  let dp = preferences.{{0}}(this.context,opt);\n  // 写入键值\n  dp.{{1}}(\"username\",\"张三\");\n  // 持久化保存\n  dp.{{2}}();\n}",
+      "blanks": [
+        {
+          "answers": [
+            "getPreferencesSync",
+            "getPreferences"
+          ],
+          "hint": "同步/异步获取实例方法"
+        },
+        {
+          "answers": [
+            "putSync",
+            "put"
+          ],
+          "hint": "写入键值对方法"
+        },
+        {
+          "answers": [
+            "flush",
+            "flushSync"
+          ],
+          "hint": "刷盘持久化方法"
+        }
+      ],
+      "explain": "同步获取实例为 getPreferencesSync（异步为 getPreferences）；写入键值用 putSync/put；刷盘持久化必须调用 flush()。"
+    },
+    {
+      "id": "FA5",
+      "source": "A",
+      "title": "A卷填空 5：HTTP 网络请求（3 空）",
+      "code": "import {http} from '@kit.NetworkKit'\nasync function loadImg(){\n  let req = http.{{0}}();\n  req.request(\"http://xxx/img\",{\n    method:http.RequestMethod.{{1}}\n  },(err,resp)=>{\n    // 请求结束销毁\n    req.{{2}}();\n  })\n}",
+      "blanks": [
+        {
+          "answers": [
+            "createHttp"
+          ],
+          "hint": "创建 HttpRequest 实例"
+        },
+        {
+          "answers": [
+            "GET"
+          ],
+          "hint": "请求方法枚举（全大写）"
+        },
+        {
+          "answers": [
+            "destroy"
+          ],
+          "hint": "销毁请求对象方法"
+        }
+      ],
+      "explain": "http.createHttp() 创建请求对象，RequestMethod.GET 发起 GET 请求，回调结束后用 req.destroy() 释放资源。"
+    },
+    {
+      "id": "FA6",
+      "source": "A",
+      "title": "A卷填空 6：多模块依赖与页面跳转（3 空）",
+      "code": "// Want跳转其他模块UI\nlet want:Want = {\n  bundleName:\"com.test\",\n  {{0}}:\"feature\",\n  abilityName:\"FeatureAbility\"\n}\nlet ctx = this.getUIContext() as common.UIAbilityContext;\nctx.{{1}}(want);\n// 模块依赖配置文件字段\n\"{{2}}\":{\"feature\":\"file:../feature\"}",
+      "blanks": [
+        {
+          "answers": [
+            "moduleName"
+          ],
+          "hint": "目标模块名字段"
+        },
+        {
+          "answers": [
+            "startAbility"
+          ],
+          "hint": "启动 UIAbility 的方法"
+        },
+        {
+          "answers": [
+            "dependencies"
+          ],
+          "hint": "oh-package.json5 中的依赖节点名"
+        }
+      ],
+      "explain": "Want 通过 bundleName + moduleName + abilityName 定位目标模块 Ability；ctx.startAbility(want) 跳转；模块依赖配置在 oh-package.json5 的 dependencies 字段。"
+    },
+    {
+      "id": "FA7",
+      "source": "A",
+      "title": "A卷填空 7：动态权限申请（2 空）",
+      "code": "import {abilityAccessCtrl} from '@kit.AbilityKit'\nlet at = abilityAccessCtrl.createAtManager();\n// 校验权限状态\nlet status = await at.{{0}}(token,\"ohos.permission.CAMERA\");\n// 弹窗申请权限\nawait at.{{1}}(ctx,[\"ohos.permission.CAMERA\"])",
+      "blanks": [
+        {
+          "answers": [
+            "checkAccessToken",
+            "checkAccessTokenSync"
+          ],
+          "hint": "校验权限状态 API"
+        },
+        {
+          "answers": [
+            "requestPermissionsFromUser"
+          ],
+          "hint": "向用户弹窗申请权限 API"
+        }
+      ],
+      "explain": "校验权限用 checkAccessToken（或 Sync）；首次弹窗申请权限用 requestPermissionsFromUser。"
+    },
+    {
+      "id": "FB1",
+      "source": "B",
+      "title": "B卷填空 1：ArkTS 空安全与模块（3 空）",
+      "code": "//空值合并，变量b为null则取20\nlet b:number|null = null;\nlet num = b {{0}} 20;\n//导出计算减法函数\n{{1}} function sub(a:number,b:number){\n  return a - b;\n}\n//外部导入减法函数\n{{2}} {sub} from './math.ets'",
+      "blanks": [
+        {
+          "answers": [
+            "??"
+          ],
+          "hint": "空值合并运算符"
+        },
+        {
+          "answers": [
+            "export"
+          ],
+          "hint": "导出关键字"
+        },
+        {
+          "answers": [
+            "import"
+          ],
+          "hint": "导入关键字"
+        }
+      ],
+      "explain": "与 A 卷填空 1 考点一致：??、export、import。"
+    },
+    {
+      "id": "FB2",
+      "source": "B",
+      "title": "B卷填空 2：ArkUI 基础渲染（2 空）",
+      "code": "@Entry\n@Component\nstruct TestPage{\n  @State listData:number[] = [10,20,30];\n  build(){\n    //垂直布局\n    Column(){\n      //循环渲染数组\n      {{0}}(this.listData,(item)=>{\n        Text(item.toString())\n      },item=>item.toString())\n      //可输入文本框\n      {{1}}({text:$$this.input})\n    }\n  }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "ForEach"
+          ],
+          "hint": "数组循环渲染组件"
+        },
+        {
+          "answers": [
+            "TextInput"
+          ],
+          "hint": "单行可输入文本框组件"
+        }
+      ],
+      "explain": "循环渲染为 ForEach；单行可输入文本框为 TextInput（原卷题干标3空但 Column 已给出，实际需填 2 空）。"
+    },
+    {
+      "id": "FB3",
+      "source": "B",
+      "title": "B卷填空 3：V1 双向状态（3 空）",
+      "code": "//子组件接收双向绑定变量\n@Component\nstruct Child{\n  {{0}} text:string;\n  build(){\n    TextInput(${{1}}this.text)\n  }\n}\n@Entry\n@Component\nstruct Parent{\n  @State msg:string = \"鸿蒙开发\";\n  build(){\n    Child({{{2}}:this.msg})\n  }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "@Link"
+          ],
+          "hint": "子组件双向状态装饰器"
+        },
+        {
+          "answers": [
+            "$",
+            "$$"
+          ],
+          "hint": "双向绑定前缀（补全 $$）"
+        },
+        {
+          "answers": [
+            "text"
+          ],
+          "hint": "子组件属性名"
+        }
+      ],
+      "explain": "与 A 卷填空 3 考点完全一致：@Link、$（构成 $$this.text）、text。"
+    },
+    {
+      "id": "FB4",
+      "source": "B",
+      "title": "B卷填空 4：SQLite 数据库（3 空）",
+      "code": "import {relationalStore} from '@kit.ArkData'\n//数据库配置\nlet config:relationalStore.StoreConfig = {name:\"test.db\"};\n//获取数据库实例\nlet db = await relational.{{0}}(context,config);\n//插入数据\ndb.{{1}}(\"user\",valueBucket,callback);\n//查询数据\nlet pred = new relational.{{2}}(\"user\");",
+      "blanks": [
+        {
+          "answers": [
+            "getRdbStore"
+          ],
+          "hint": "获取 RdbStore 实例"
+        },
+        {
+          "answers": [
+            "insert",
+            "insertSync"
+          ],
+          "hint": "插入数据方法"
+        },
+        {
+          "answers": [
+            "RdbPredicates"
+          ],
+          "hint": "查询条件谓词类名"
+        }
+      ],
+      "explain": "关系数据库获取实例 getRdbStore，插入 insert，查询条件构造 RdbPredicates。（注：原卷简写为 relational，实际 SDK 命名空间为 relationalStore）。"
+    },
+    {
+      "id": "FB5",
+      "source": "B",
+      "title": "B卷填空 5：WebSocket 基础（3 空）",
+      "code": "import {webSocket} from '@kit.NetworkKit'\n//创建ws实例\nlet ws = webSocket.{{0}}();\n//建立连接\nws.{{1}}(\"ws://127.0.0.1:8080/chat\");\n//发送文本消息\nws.{{2}}(\"你好\");",
+      "blanks": [
+        {
+          "answers": [
+            "createWebSocket"
+          ],
+          "hint": "创建 WebSocket 对象"
+        },
+        {
+          "answers": [
+            "connect"
+          ],
+          "hint": "连接服务器方法"
+        },
+        {
+          "answers": [
+            "send"
+          ],
+          "hint": "发送消息方法"
+        }
+      ],
+      "explain": "对应大题 4 核心 API：createWebSocket() -> connect() -> send()。"
+    },
+    {
+      "id": "FB6",
+      "source": "B",
+      "title": "B卷填空 6：多模块跳转（3 空）",
+      "code": "//Want跨模块跳转\nlet want:Want = {\n  bundleName:\"com.test.app\",\n  {{0}}:\"featureModule\",\n  abilityName:\"FeatureAbility\"\n}\n//启动目标页面\ncontext.{{1}}(want);\n//模块依赖配置节点\n\"{{2}}\":{\n  \"featureModule\":\"file:../featureModule\"\n}",
+      "blanks": [
+        {
+          "answers": [
+            "moduleName"
+          ],
+          "hint": "模块名字段"
+        },
+        {
+          "answers": [
+            "startAbility"
+          ],
+          "hint": "拉起目标 Ability"
+        },
+        {
+          "answers": [
+            "dependencies"
+          ],
+          "hint": "依赖字段名"
+        }
+      ],
+      "explain": "moduleName 指定模块，startAbility 启动目标组件，dependencies 配置本地或远程依赖。"
+    },
+    {
+      "id": "FB7",
+      "source": "B",
+      "title": "B卷填空 7：动态权限校验（2 空）",
+      "code": "import {abilityAccessCtrl} from '@kit.AbilityKit'\nlet manager = abilityAccessCtrl.createAtManager();\n//校验当前权限是否授予\nlet res = await manager.{{0}}(tokenId,\"ohos.permission.CAMERA\");\n//弹窗向用户申请权限\nawait manager.{{1}}(context,[\"ohos.permission.CAMERA\"])",
+      "blanks": [
+        {
+          "answers": [
+            "checkAccessToken",
+            "checkAccessTokenSync"
+          ],
+          "hint": "校验权限状态"
+        },
+        {
+          "answers": [
+            "requestPermissionsFromUser"
+          ],
+          "hint": "弹窗申请权限"
+        }
+      ],
+      "explain": "动态权限三步曲前两步：checkAccessToken 查状态 -> requestPermissionsFromUser 弹窗申请。"
+    },
+    {
+      "id": "FE1",
+      "source": "E",
+      "title": "拓展填空 1：ArkTS 抽象类与接口实现（3 空）",
+      "code": "interface Printable {\n  print(): void;\n}\n{{0}} class BaseDoc {\n  abstract title(): string;\n}\nclass Report {{1}} BaseDoc {{2}} Printable {\n  title(): string { return '年报'; }\n  print(): void { console.log(this.title()); }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "abstract"
+          ],
+          "hint": "抽象类关键字"
+        },
+        {
+          "answers": [
+            "extends"
+          ],
+          "hint": "继承类关键字"
+        },
+        {
+          "answers": [
+            "implements"
+          ],
+          "hint": "实现接口关键字"
+        }
+      ],
+      "explain": "抽象类用 abstract；类继承父类用 extends；类实现接口用 implements。"
+    },
+    {
+      "id": "FE2",
+      "source": "E",
+      "title": "拓展填空 2：跨层级状态与 @Watch（3 空）",
+      "code": "@Entry @Component struct Ancestor {\n  {{0}}('theme') themeColor: string = 'blue';\n  build() { DeepChild() }\n}\n@Component struct DeepChild {\n  {{1}}('theme')\n  {{2}}('onThemeChange')\n  themeColor: string = \"\";\n  onThemeChange(): void { console.log(this.themeColor); }\n  build() { Text(this.themeColor) }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "@Provide"
+          ],
+          "hint": "祖先提供跨层级状态装饰器"
+        },
+        {
+          "answers": [
+            "@Consume"
+          ],
+          "hint": "后代消费跨层级状态装饰器"
+        },
+        {
+          "answers": [
+            "@Watch"
+          ],
+          "hint": "V1 状态变化监听装饰器"
+        }
+      ],
+      "explain": "跨多层同步用 @Provide / @Consume；V1 监听变量变化用 @Watch(\"回调名\")。"
+    },
+    {
+      "id": "FE3",
+      "source": "E",
+      "title": "拓展填空 3：状态管理 V2 核心装饰器（3 空）",
+      "code": "{{0}}\nclass UserModel {\n  {{1}} score: number = 90;\n}\n@ComponentV2 struct ScoreCard {\n  @Local user: UserModel = new UserModel();\n  {{2}}('user.score')\n  onScoreChange(m: IMonitor) {\n    console.log('分数变更');\n  }\n  build() { Text(`${this.user.score}`) }\n}",
+      "blanks": [
+        {
+          "answers": [
+            "@ObservedV2"
+          ],
+          "hint": "V2 观察类装饰器"
+        },
+        {
+          "answers": [
+            "@Trace"
+          ],
+          "hint": "V2 追踪类属性装饰器"
+        },
+        {
+          "answers": [
+            "@Monitor"
+          ],
+          "hint": "V2 状态监听装饰器"
+        }
+      ],
+      "explain": "V2 中用 @ObservedV2 修饰类，@Trace 标记需要深度观测的属性，@Monitor 监听属性变化。"
+    },
+    {
+      "id": "FE4",
+      "source": "E",
+      "title": "拓展填空 4：Router 路由跳转与收参（3 空）",
+      "code": "import { {{0}} } from '@kit.ArkUI';\n// 页面 A 跳转并传参\nrouter.{{1}}({\n  url: 'pages/Detail',\n  params: { id: 101 }\n});\n// 页面 B 接收参数\nlet p = router.{{2}}() as Record<string, number>;",
+      "blanks": [
+        {
+          "answers": [
+            "router"
+          ],
+          "hint": "路由模块名"
+        },
+        {
+          "answers": [
+            "pushUrl"
+          ],
+          "hint": "压栈跳转页面 API"
+        },
+        {
+          "answers": [
+            "getParams"
+          ],
+          "hint": "获取路由参数 API"
+        }
+      ],
+      "explain": "应用内路由从 @kit.ArkUI 导入 router，通过 pushUrl 跳转并传 params，目标页用 getParams() 获取。"
+    },
+    {
+      "id": "FE5",
+      "source": "E",
+      "title": "拓展填空 5：fileIo 沙箱文件读写（3 空）",
+      "code": "import { fileIo } from '@kit.CoreFileKit';\nlet path = ctx.{{0}} + '/note.txt';\nlet f = fileIo.{{1}}(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE);\nfileIo.writeSync(f.fd, 'HarmonyOS');\nfileIo.{{2}}(f);",
+      "blanks": [
+        {
+          "answers": [
+            "filesDir"
+          ],
+          "hint": "应用私有文件目录属性"
+        },
+        {
+          "answers": [
+            "openSync"
+          ],
+          "hint": "同步打开文件方法"
+        },
+        {
+          "answers": [
+            "closeSync"
+          ],
+          "hint": "同步关闭文件方法"
+        }
+      ],
+      "explain": "私有文件目录为 ctx.filesDir，fileIo.openSync 打开文件写入后必须 fileIo.closeSync 关闭。"
+    },
+    {
+      "id": "FE6",
+      "source": "E",
+      "title": "拓展填空 6：HTTP 图片解码 PixelMap（3 空）",
+      "code": "import { image } from '@kit.ImageKit';\nif (resp.result instanceof ArrayBuffer) {\n  let src = image.{{0}}(resp.result);\n  this.pm = await src.{{1}}();\n}\nreq.{{2}}();",
+      "blanks": [
+        {
+          "answers": [
+            "createImageSource"
+          ],
+          "hint": "从二进制创建 ImageSource"
+        },
+        {
+          "answers": [
+            "createPixelMap"
+          ],
+          "hint": "解码生成 PixelMap 位图"
+        },
+        {
+          "answers": [
+            "destroy"
+          ],
+          "hint": "销毁 HTTP 请求对象"
+        }
+      ],
+      "explain": "image.createImageSource(buffer) -> src.createPixelMap() 转位图，最后 req.destroy() 释放 HTTP 对象。"
+    }
+  ],
+  "cheatSheets": [
+    {
+      "title": "1. 状态管理与 UI 装饰器速查（V1 vs V2）",
+      "cols": [
+        "装饰器",
+        "所属版本",
+        "作用域 / 同步方向",
+        "考场记忆点"
+      ],
+      "rows": [
+        [
+          "@Entry",
+          "V1 / 通用",
+          "页面根入口组件",
+          "一个页面唯一，必须配 @Component"
+        ],
+        [
+          "@Component",
+          "V1",
+          "自定义 struct 组件",
+          "定义可复用组件，非页面入口专用"
+        ],
+        [
+          "@Builder",
+          "V1 / 通用",
+          "轻量级 UI 结构函数",
+          "抽离重复 UI 片段，无组件生命周期"
+        ],
+        [
+          "@State",
+          "V1",
+          "当前组件内部私有",
+          "组件内部状态源，不可跨组件直接共享"
+        ],
+        [
+          "@Prop",
+          "V1",
+          "父 -> 子 单向同步",
+          "子改不影响父，支持基本类型/简单拷贝"
+        ],
+        [
+          "@Link",
+          "V1",
+          "父 <-> 子 双向同步",
+          "传参必须带 $ 或 $$ 引用"
+        ],
+        [
+          "@Provide / @Consume",
+          "V1",
+          "跨多层级双向同步",
+          "祖先提供、后代消费，无需逐层传参"
+        ],
+        [
+          "@Watch",
+          "V1",
+          "监听状态变化回调",
+          "配合 @State/@Prop/@Link 触发函数"
+        ],
+        [
+          "@ObservedV2 / @Trace",
+          "V2",
+          "类对象深度属性观测",
+          "@ObservedV2 修饰类，@Trace 修饰属性"
+        ],
+        [
+          "@Local / @Param / @Monitor",
+          "V2",
+          "组件内状态/外部参数/监听",
+          "@Monitor 对应 V1 的 @Watch"
+        ],
+        [
+          "PersistenceStorage / PersistenceV2",
+          "V1 / V2",
+          "全局持久化 UI 状态",
+          "LocalStorage 仅内存不持久化"
+        ]
+      ]
+    },
+    {
+      "title": "2. 配置文件与多模块打包产物对比（极易混！）",
+      "cols": [
+        "名称",
+        "定位 / 作用",
+        "关键特点 / 考试高频坑"
+      ],
+      "rows": [
+        [
+          "app.json5",
+          "AppScope 全局应用配置",
+          "配置 bundleName、versionCode、应用图标与名称"
+        ],
+        [
+          "module.json5",
+          "模块级配置文件",
+          "配置 abilities、requestPermissions、pages 入口"
+        ],
+        [
+          "oh-package.json5",
+          "模块依赖描述文件",
+          "dependencies 字段声明 HAR / HSP / 三方库依赖"
+        ],
+        [
+          "entry (HAP)",
+          "主入口模块",
+          "新建工程默认唯一入口模块，存放主页面"
+        ],
+        [
+          "feature (HAP)",
+          "特性按需分发模块",
+          "跨模块通过 Want(bundleName, moduleName, abilityName) 跳转"
+        ],
+        [
+          "HAR",
+          "静态共享包",
+          "编译时复制代码到所有依赖它的包中（代码重复打包）"
+        ],
+        [
+          "HSP",
+          "动态共享包",
+          "全局只存一份共享代码，减少多模块 App 总包体积"
+        ],
+        [
+          "未签名 vs 签名 APP",
+          "打包发布产物",
+          "未签名仅本地测试无法上架；上架 AGC 必须签名 APP 包"
+        ]
+      ]
+    },
+    {
+      "title": "3. 沙箱目录与持久化存储对比",
+      "cols": [
+        "API / 工具",
+        "适用场景 / 目录含义",
+        "必记关键方法 / 坑点"
+      ],
+      "rows": [
+        [
+          "context.filesDir",
+          "应用私有持久文件目录",
+          "A卷考“文件目录”选 filesDir"
+        ],
+        [
+          "context.cacheDir",
+          "应用私有缓存目录",
+          "B卷考“缓存目录”选 cacheDir（易错！）"
+        ],
+        [
+          "Preferences",
+          "轻量级 Key-Value 持久化",
+          "getPreferencesSync -> putSync/deleteSync -> 必须 flush()"
+        ],
+        [
+          "RelationalStore (SQLite)",
+          "结构化关系型数据库",
+          "getRdbStore -> insert / query + RdbPredicates"
+        ],
+        [
+          "fileIo (@kit.CoreFileKit)",
+          "沙箱普通文件流读写",
+          "openSync -> writeSync/readTextSync -> closeSync"
+        ]
+      ]
+    },
+    {
+      "title": "4. 网络、媒体与权限高频 API 速记",
+      "cols": [
+        "考点",
+        "核心 Kit / API / 组件",
+        "必记注意点"
+      ],
+      "rows": [
+        [
+          "HTTP 短连接",
+          "@kit.NetworkKit -> http.createHttp()",
+          "GET 拿二进制转 PixelMap；结束必须 req.destroy()"
+        ],
+        [
+          "WebSocket 长连接",
+          "webSocket.createWebSocket()",
+          "全双工实时通信；监4事件；销毁调 close()"
+        ],
+        [
+          "图片解码与渲染",
+          "ImageSource -> PixelMap -> Image",
+          "createImageSource(buffer).createPixelMap()"
+        ],
+        [
+          "视频播放渲染",
+          "AVPlayer + XComponent",
+          "AVPlayer 必须搭配 XComponent（不是 Video）"
+        ],
+        [
+          "系统拍照 / 图库",
+          "cameraPicker / PhotoViewPicker",
+          "拉起系统界面，无需手动申请相机/存储权限"
+        ],
+        [
+          "拨号 / 分享",
+          "TelephonyKit / ShareKit",
+          "拨打电话用 TelephonyKit；分享用 ShareKit"
+        ],
+        [
+          "网络 vs 动态权限",
+          "INTERNET (system_grant) vs user_grant",
+          "INTERNET 只配 json；相机/定位需 check -> request -> requestPermissionOnSetting"
+        ]
+      ]
+    }
+  ]
+}

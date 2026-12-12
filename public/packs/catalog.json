@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12",
+  "packs": [
+    {
+      "id": "harmonyos-2026",
+      "name": "鸿蒙应用开发期末冲刺",
+      "shortName": "鸿蒙期末",
+      "version": "1.0.0",
+      "description": "智能终端应用软件开发 A/B 卷原题 + 30道拓展单选 + 20组程序填空 + A卷4道必背大题（5分×4）",
+      "url": "https://raw.githubusercontent.com/ryouhiyou/kaoyan-study-app/main/public/packs/harmonyos_pack.json",
+      "stats": {
+        "bigQuestions": 4,
+        "mcqs": 110,
+        "fills": 20,
+        "cheatSheets": 4
+      }
+    }
+  ]
+}

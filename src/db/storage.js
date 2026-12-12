@@ -5,6 +5,7 @@ import {
   FORMULA_INTERVALS,
   IDB_NAME,
   PACK_SEED_VERSION,
+  QUIZ_SEED_VERSION,
   SCHEMA_SQL,
   addDays,
   cleanTopicTitle,
@@ -22,6 +23,8 @@ const STORE_KEYS = {
   formula_progress: 'formula_id',
   daily_reflections: 'id',
   mistake_notes: 'id',
+  quiz_packs: 'id',
+  quiz_progress: 'pack_id',
   app_meta: 'key',
 };
 
@@ -119,7 +122,7 @@ class IndexedDBBackend {
     }
     try {
       this.db = await new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 3);
+        const req = indexedDB.open(IDB_NAME, 4);
         req.onupgradeneeded = (e) => {
           const idb = e.target.result;
           for (const [store, keyPath] of Object.entries(STORE_KEYS)) {
@@ -247,7 +250,7 @@ export class StudyDB {
     return this.backend ? this.backend.mode : 'Unknown';
   }
 
-  async init(defaultMath2Pack) {
+  async init(defaultMath2Pack, defaultQuizPack = null) {
     if (Capacitor.isNativePlatform()) {
       try {
         this.backend = new SQLiteBackend();
@@ -267,6 +270,15 @@ export class StudyDB {
     if (!existing || seedVer !== PACK_SEED_VERSION) {
       await this.importSubjectPack(defaultMath2Pack);
       await this.setMeta('seed_version', PACK_SEED_VERSION);
+    }
+
+    if (defaultQuizPack && defaultQuizPack.pack) {
+      const existingQuiz = await this.backend.getOne('quiz_packs', defaultQuizPack.pack.id);
+      const quizSeedVer = await this.getMeta('quiz_seed_version', '');
+      if (!existingQuiz || quizSeedVer !== QUIZ_SEED_VERSION) {
+        await this.saveQuizPack(defaultQuizPack, { builtin: true });
+        await this.setMeta('quiz_seed_version', QUIZ_SEED_VERSION);
+      }
     }
   }
 
@@ -978,9 +990,93 @@ export class StudyDB {
     }
   }
 
-  async resetAll(defaultMath2Pack) {
+  async resetAll(defaultMath2Pack, defaultQuizPack = null) {
     await this.backend.clearAll();
     await this.importSubjectPack(defaultMath2Pack);
     await this.setMeta('seed_version', PACK_SEED_VERSION);
+    if (defaultQuizPack && defaultQuizPack.pack) {
+      await this.saveQuizPack(defaultQuizPack, { builtin: true });
+      await this.setMeta('quiz_seed_version', QUIZ_SEED_VERSION);
+    }
+  }
+
+  async getQuizPacks() {
+    const rows = await this.backend.getAll('quiz_packs');
+    return rows
+      .map((r) => {
+        let payload = null;
+        try {
+          payload = JSON.parse(r.payload_json);
+        } catch (e) {
+          payload = null;
+        }
+        return {
+          id: r.id,
+          name: r.name,
+          short_name: r.short_name || r.name,
+          version: r.version || '1.0.0',
+          description: r.description || '',
+          source_url: r.source_url || '',
+          builtin: !!r.builtin,
+          updated_at: r.updated_at || '',
+          payload,
+        };
+      })
+      .filter((x) => x.payload)
+      .sort((a, b) => (b.builtin ? 1 : 0) - (a.builtin ? 1 : 0) || a.name.localeCompare(b.name));
+  }
+
+  async saveQuizPack(packData, opts = {}) {
+    if (!packData || packData.schemaType !== 'kaoyan-quiz-pack') {
+      throw new Error('复习资料包格式无效：缺少 schemaType: "kaoyan-quiz-pack"');
+    }
+    if (!packData.pack || !packData.pack.id || !packData.pack.name) {
+      throw new Error('复习资料包格式无效：缺少 pack.id 或 pack.name');
+    }
+    const id = String(packData.pack.id);
+    const prev = await this.backend.getOne('quiz_packs', id);
+    const sourceUrl = opts.sourceUrl ?? packData.pack.sourceUrl ?? prev?.source_url ?? '';
+    const mergedPayload = {
+      ...packData,
+      pack: {
+        ...packData.pack,
+        sourceUrl,
+      },
+    };
+    await this.backend.upsert('quiz_packs', {
+      id,
+      name: String(packData.pack.name),
+      short_name: String(packData.pack.shortName || packData.pack.name),
+      version: String(packData.pack.version || '1.0.0'),
+      description: String(packData.pack.description || ''),
+      source_url: String(sourceUrl),
+      builtin: opts.builtin !== undefined ? (opts.builtin ? 1 : 0) : prev?.builtin ? 1 : 0,
+      updated_at: String(packData.pack.updatedAt || new Date().toISOString().slice(0, 10)),
+      payload_json: JSON.stringify(mergedPayload),
+    });
+    return id;
+  }
+
+  async removeQuizPack(packId) {
+    await this.backend.remove('quiz_packs', packId);
+    await this.backend.remove('quiz_progress', packId);
+  }
+
+  async getQuizProgress(packId) {
+    const row = await this.backend.getOne('quiz_progress', packId);
+    if (!row || !row.state_json) return null;
+    try {
+      return JSON.parse(row.state_json);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async saveQuizProgress(packId, stateObj) {
+    await this.backend.upsert('quiz_progress', {
+      pack_id: packId,
+      state_json: JSON.stringify(stateObj),
+      updated_at: new Date().toISOString(),
+    });
   }
 }

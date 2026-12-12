@@ -1,6 +1,7 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
 export const PACK_SEED_VERSION = 'v3.3';
+export const QUIZ_SEED_VERSION = 'v1.0';
 export const FORMULA_INTERVALS = [3, 7, 15, 30];
 
 export const SCHEMA_SQL = `
@@ -129,6 +130,24 @@ CREATE TABLE IF NOT EXISTS mistake_notes (
   reason TEXT DEFAULT '',
   note TEXT NOT NULL,
   created_at TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS quiz_packs (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  short_name TEXT DEFAULT '',
+  version TEXT DEFAULT '1.0.0',
+  description TEXT DEFAULT '',
+  source_url TEXT DEFAULT '',
+  builtin INTEGER DEFAULT 0,
+  updated_at TEXT DEFAULT '',
+  payload_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_progress (
+  pack_id TEXT PRIMARY KEY,
+  state_json TEXT NOT NULL,
+  updated_at TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS app_meta (

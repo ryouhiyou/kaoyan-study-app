@@ -1,12 +1,21 @@
 import './styles/main.css';
 import math2Pack from './data/math2_pack.json';
 import sample408Pack from './data/sample_408_pack.json';
+import harmonyosQuizPack from './data/harmonyos_quiz_pack.json';
 import { StudyDB } from './db/storage.js';
 import { addDays, localTodayStr } from './db/schema.js';
 import { DEFAULT_OTA_URL, applyOtaUrl, applyOtaZipFile, getOtaStatus, resetOtaBuiltin } from './ota.js';
 import { renderMathHtml } from './mathRender.js';
+import { createQuizController } from './quiz.js';
 
 const db = new StudyDB();
+const quizCtrl = createQuizController({
+  db,
+  esc,
+  haptic,
+  showToast,
+  defaultQuizPack: harmonyosQuizPack,
+});
 
 let subjects = [];
 let chaptersMap = new Map();
@@ -164,7 +173,7 @@ function shortChapterName(chapterId) {
 function renderSubjectBar() {
   const bar = document.getElementById('subjectBar');
   if (!bar) return;
-  if (subjects.length <= 1 || todaySubpage || meSubpage) {
+  if (subjects.length <= 1 || todaySubpage || meSubpage || activeView === 'quiz') {
     bar.style.display = 'none';
     return;
   }
@@ -1050,7 +1059,7 @@ async function renderMeView() {
       </div>
 
       <div class="menu-group">
-        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.6 ›</span></button>
+        <button class="menu-row" data-sub="ota"><span class="menu-title">⚡ 界面与计划热更新</span><span class="menu-right">v3.7 ›</span></button>
         <button class="menu-row" data-sub="subjects"><span class="menu-title">学科扩展（408 等）</span><span class="menu-right">${subjects.length} 科 ›</span></button>
         <button class="menu-row" data-sub="theme"><span class="menu-title">外观模式</span><span class="menu-right">${themeLabel} ›</span></button>
         <button class="menu-row" data-sub="backup"><span class="menu-title">数据备份与恢复</span><span class="menu-right">${db.storageMode} ›</span></button>
@@ -1137,7 +1146,7 @@ async function renderMeView() {
       <div class="card">
         <div class="card-head">
           <span class="card-label">版本状态</span>
-          <span class="done-badge">界面包 v3.6 · 底座 v${esc(st.appVersion || '3.4')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
+          <span class="done-badge">界面包 v3.7 · 底座 v${esc(st.appVersion || '3.4')} · ${st.mode === 'ota' ? '热更新生效中' : st.mode === 'web' ? '网页预览' : '内置版'}</span>
         </div>
         <div style="font-size:13px;color:var(--muted)">以后改界面、加复盘或调整计划，无需再重编和重装 APK，3 秒更新生效（SQLite 数据不丢失）。</div>
       </div>
@@ -1503,7 +1512,7 @@ async function renderMeView() {
         }, 3500);
         return;
       }
-      await db.resetAll(math2Pack);
+      await db.resetAll(math2Pack, harmonyosQuizPack);
       activeSubjectId = 'math2';
       await refreshCoreData();
       meSubpage = '';
@@ -1514,6 +1523,9 @@ async function renderMeView() {
 }
 
 async function switchTab(viewName) {
+  if (activeView === 'quiz' && viewName !== 'quiz') {
+    quizCtrl.resetView();
+  }
   activeView = viewName;
   todaySubpage = '';
   if (viewName !== 'me') meSubpage = '';
@@ -1529,6 +1541,7 @@ async function renderAll() {
   try {
     if (activeView === 'today') await renderTodayView();
     else if (activeView === 'calendar') renderCalendarView();
+    else if (activeView === 'quiz') await quizCtrl.render(document.getElementById('view-quiz'));
     else if (activeView === 'me') await renderMeView();
   } catch (err) {
     console.error('Render error:', err);
@@ -1562,7 +1575,7 @@ async function renderAll() {
 }
 
 async function bootstrap() {
-  await db.init(math2Pack);
+  await db.init(math2Pack, harmonyosQuizPack);
   themeMode = await db.getMeta('themeMode', 'auto');
   activeSubjectId = await db.getMeta('activeSubjectId', 'math2');
   await refreshCoreData();
@@ -1590,6 +1603,9 @@ function handleHardwareBack() {
   if (activeView === 'me' && meSubpage) {
     meSubpage = '';
     renderAll();
+    return true;
+  }
+  if (activeView === 'quiz' && quizCtrl.handleBack()) {
     return true;
   }
   if (activeView !== 'today') {
