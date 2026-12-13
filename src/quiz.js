@@ -360,7 +360,7 @@ export function createQuizController({ db, esc, haptic, showToast, defaultQuizPa
     } else if (prog.bigMode === 'blank') {
       const lvl = prog.blankLevel === 'hard' && cur.blankTemplates?.hard ? 'hard' : 'easy';
       const tpl = cur.blankTemplates?.[lvl] || '';
-      const rendered = esc(tpl).replace(/\{\{(\d+)\|([^}]+)\}\}/g, (_, idx, ans) => {
+      const rendered = esc(tpl).replace(/\{\{(\d+)\|([\s\S]*?)\}\}/g, (_, idx, ans) => {
         const w = Math.max(7, Math.min(28, ans.length + 2));
         return `<input type="text" data-qbig-blank="${idx}" style="width:${w}ch" class="quiz-blank-input" placeholder="空${Number(idx) + 1}" autocomplete="off" spellcheck="false" /><button type="button" class="quiz-peek-btn" data-qbig-peek="${idx}">?</button>`;
       });
@@ -506,7 +506,7 @@ export function createQuizController({ db, esc, haptic, showToast, defaultQuizPa
       const lvl = prog.blankLevel === 'hard' && cur.blankTemplates?.hard ? 'hard' : 'easy';
       const tpl = cur.blankTemplates?.[lvl] || '';
       const expectedMap = {};
-      tpl.replace(/\{\{(\d+)\|([^}]+)\}\}/g, (_, i, ans) => {
+      tpl.replace(/\{\{(\d+)\|([\s\S]*?)\}\}/g, (_, i, ans) => {
         expectedMap[Number(i)] = ans;
         return '';
       });

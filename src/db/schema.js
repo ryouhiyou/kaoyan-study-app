@@ -1,7 +1,7 @@
 export const DB_NAME = 'kaoyan_study_db';
 export const IDB_NAME = 'kaoyan_study_idb_v1';
 export const PACK_SEED_VERSION = 'v3.3';
-export const QUIZ_SEED_VERSION = 'v1.0';
+export const QUIZ_SEED_VERSION = 'v1.1';
 export const FORMULA_INTERVALS = [3, 7, 15, 30];
 
 export const SCHEMA_SQL = `

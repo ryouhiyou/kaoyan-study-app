@@ -5,8 +5,8 @@
     "id": "harmonyos-2026",
     "name": "鸿蒙应用开发期末冲刺",
     "shortName": "鸿蒙期末",
-    "version": "1.0.0",
-    "updatedAt": "2026-12-12",
+    "version": "1.1.0",
+    "updatedAt": "2026-12-13",
     "description": "智能终端应用软件开发 A/B 卷原题 + 30道拓展单选 + 20组程序填空 + A卷4道必背大题（5分×4）",
     "sourceUrl": "https://raw.githubusercontent.com/ryouhiyou/kaoyan-study-app/main/public/packs/harmonyos_pack.json",
     "enableMath": false,
@@ -226,77 +226,55 @@
       ],
       "blocks": [
         {
-          "title": "① 入口装饰器与双 @State 状态变量",
-          "note": "@Entry 标记页面入口组件，@Component 标记自定义组件；用两个 @State 分别保存输入缓冲值和点击后展示的值。",
+          "title": "① 入口装饰器与双 @State（5 行）",
+          "note": "@Entry + @Component 定义页面；两个 @State 分别保存实时输入值和点击后展示的值。",
           "lines": [
             "@Entry",
             "@Component",
             "struct Index {",
-            "  @State inputText: string = '';",
-            "  @State displayText: string = '';"
+            "  @State input: string = ''",
+            "  @State show: string = ''"
           ]
         },
         {
-          "title": "② build() 与 Column 垂直布局",
-          "note": "build() 内唯一根容器用 Column 垂直排列输入框、按钮和文本。",
+          "title": "② build() 三件套极简联动（8 行）",
+          "note": "无需写宽高字体等样式，采分点只在 TextInput.onChange、Button.onClick 和 Text(this.show)。",
           "lines": [
             "  build() {",
-            "    Column({ space: 16 }) {"
-          ]
-        },
-        {
-          "title": "③ TextInput 输入框监听 onChange",
-          "note": "用户输入变化时触发 onChange(value)，实时更新 this.inputText。",
-          "lines": [
-            "      TextInput({ placeholder: '请输入内容', text: this.inputText })",
-            "        .width('90%')",
-            "        .onChange((value: string) => {",
-            "          this.inputText = value;",
-            "        })"
-          ]
-        },
-        {
-          "title": "④ Button 点击同步与 Text 状态展示",
-          "note": "点击按钮把 inputText 赋给 displayText，Text 自动刷新 UI。",
-          "lines": [
-            "      Button('显示内容')",
-            "        .onClick(() => {",
-            "          this.displayText = this.inputText;",
-            "        })",
-            "      Text(this.displayText)",
-            "        .fontSize(20)",
+            "    Column() {",
+            "      TextInput().onChange((v: string) => { this.input = v })",
+            "      Button('显示').onClick(() => { this.show = this.input })",
+            "      Text(this.show)",
             "    }",
-            "    .width('100%')",
-            "    .padding(20)",
             "  }",
             "}"
           ]
         }
       ],
       "blankTemplates": {
-        "easy": "{{0|@Entry}}\n{{1|@Component}}\nstruct Index {\n  {{2|@State}} inputText: string = '';\n  @State displayText: string = '';\n  build() {\n    {{3|Column}}({ space: 16 }) {\n      {{4|TextInput}}({ placeholder: '请输入内容', text: this.inputText })\n        .width('90%')\n        .{{5|onChange}}((value: string) => {\n          this.inputText = value;\n        })\n      {{6|Button}}('显示内容')\n        .{{7|onClick}}(() => {\n          this.displayText = this.inputText;\n        })\n      {{8|Text}}(this.displayText).fontSize(20)\n    }\n    .width('100%').padding(20)\n  }\n}",
-        "hard": "{{0|@Entry}}\n{{1|@Component}}\n{{2|struct Index}} {\n  {{3|@State inputText: string = ''}};\n  {{4|@State displayText: string = ''}};\n  build() {\n    Column({ space: 16 }) {\n      TextInput({ placeholder: '请输入内容', text: this.inputText })\n        .width('90%')\n        .{{5|onChange((value: string) => { this.inputText = value; })}}\n      Button('显示内容')\n        .{{6|onClick(() => { this.displayText = this.inputText; })}}\n      {{7|Text(this.displayText)}}.fontSize(20)\n    }\n    .width('100%').padding(20)\n  }\n}"
+        "easy": "{{0|@Entry}}\n{{1|@Component}}\nstruct Index {\n  {{2|@State}} input: string = ''\n  @State show: string = ''\n  build() {\n    {{3|Column}}() {\n      {{4|TextInput}}().{{5|onChange}}((v: string) => { this.input = v })\n      {{6|Button}}('显示').{{7|onClick}}(() => { this.show = this.input })\n      {{8|Text}}(this.show)\n    }\n  }\n}",
+        "hard": "{{0|@Entry}}\n{{1|@Component}}\n{{2|struct Index}} {\n  {{3|@State input: string = ''}}\n  {{4|@State show: string = ''}}\n  build() {\n    Column() {\n      TextInput().{{5|onChange((v: string) => { this.input = v })}}\n      Button('显示').{{6|onClick(() => { this.show = this.input })}}\n      {{7|Text(this.show)}}\n    }\n  }\n}"
       },
       "blankAlts": {
         "easy": {},
         "hard": {
           "3": [
-            "@State inputText: string = ''",
-            "@State inputText:string=\"\"",
-            "@State inputText:string=''"
+            "@State input: string = ''",
+            "@State input:string=''",
+            "@State input: string = \"\""
           ],
           "4": [
-            "@State displayText: string = ''",
-            "@State displayText:string=\"\"",
-            "@State displayText:string=''"
+            "@State show: string = ''",
+            "@State show:string=''",
+            "@State show: string = \"\""
           ],
           "5": [
-            "onChange((value: string) => { this.inputText = value; })",
-            "onChange((value:string)=>{this.inputText=value})"
+            "onChange((v: string) => { this.input = v })",
+            "onChange((v:string)=>{this.input=v})"
           ],
           "6": [
-            "onClick(() => { this.displayText = this.inputText; })",
-            "onClick(()=>{this.displayText=this.inputText})"
+            "onClick(() => { this.show = this.input })",
+            "onClick(()=>{this.show=this.input})"
           ]
         }
       }
@@ -306,7 +284,7 @@
       "title": "大题 3：Preferences 数据持久化（完整 Index.ets）",
       "tag": "A卷编程3 · 5分必拿",
       "requirement": "编写完整 Index.ets 页面，实现三个按钮：保存用户名、读取用户名、清空用户名；使用 Preferences 持久化，页面加载自动读取上次保存的用户名展示。",
-      "mnemonic": "导包 ArkData，appear 拿实例；保存 put 加 flush，读取 get 带默认，清空 delete 别忘 flush！",
+      "mnemonic": "导包 ArkData，appear 拿 dp 并 getSync；保存 put 加 flush，读取 get 带默认，清空 delete 别忘 flush！",
       "rubric": [
         {
           "id": "r1",
@@ -354,74 +332,49 @@
       ],
       "blocks": [
         {
-          "title": "① 导入 Kit 与定义状态变量",
-          "note": "Preferences 在 @kit.ArkData 中；pref 保存获取到的首选项实例。",
+          "title": "① 导包 + 成员声明（7 行）",
+          "note": "导 @kit.ArkData，加非空断言 dp! 省去 null 判断和空类型。",
           "lines": [
-            "import { preferences } from '@kit.ArkData';",
-            "import { common } from '@kit.AbilityKit';",
+            "import { preferences } from '@kit.ArkData'",
             "",
             "@Entry",
             "@Component",
             "struct Index {",
-            "  @State inputName: string = '';",
-            "  @State savedName: string = '暂无数据';",
-            "  private pref: preferences.Preferences | null = null;"
+            "  @State name: string = ''",
+            "  @State show: string = ''",
+            "  dp!: preferences.Preferences"
           ]
         },
         {
-          "title": "② aboutToAppear 页面加载初始化并自动读取",
-          "note": "获取上下文 ctx 后调用 preferences.getPreferencesSync(ctx, { name })，随后立即调用 loadUsername() 回显历史数据（旧版教材 ctx 也可用 getContext(this)）。",
+          "title": "② aboutToAppear 初始化并自动读取（4 行）",
+          "note": "笔试写 getContext(this) 最短（若教材要求也可写 this.getUIContext().getHostContext()）；初始化后直接 getSync 自动展示。",
           "lines": [
-            "  aboutToAppear(): void {",
-            "    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;",
-            "    this.pref = preferences.getPreferencesSync(ctx, { name: 'user_store' });",
-            "    this.loadUsername();",
+            "  aboutToAppear() {",
+            "    this.dp = preferences.getPreferencesSync(getContext(this), { name: 'store' })",
+            "    this.show = this.dp.getSync('username', '') as string",
             "  }"
           ]
         },
         {
-          "title": "③ 保存、读取、清空三个业务方法",
-          "note": "记住核心铁律：putSync 和 deleteSync 改完内存后，必须紧跟 flush() 才能真正落盘持久化！",
-          "lines": [
-            "  saveUsername(): void {",
-            "    this.pref?.putSync('username', this.inputName);",
-            "    this.pref?.flush();",
-            "    this.savedName = this.inputName;",
-            "  }",
-            "  loadUsername(): void {",
-            "    this.savedName = this.pref?.getSync('username', '暂无数据') as string;",
-            "  }",
-            "  clearUsername(): void {",
-            "    this.pref?.deleteSync('username');",
-            "    this.pref?.flush();",
-            "    this.savedName = '暂无数据';",
-            "  }"
-          ]
-        },
-        {
-          "title": "④ build() 界面：展示文本 + 输入框 + 三个按钮",
-          "note": "Row 水平放“保存用户名”“读取用户名”“清空用户名”三个 Button。",
+          "title": "③ build() 输入框 + 3个一行按钮 + 展示文本（9 行）",
+          "note": "记住：putSync 和 deleteSync 之后必须紧跟 this.dp.flush() 才能持久化！",
           "lines": [
             "  build() {",
-            "    Column({ space: 14 }) {",
-            "      Text('当前用户名：' + this.savedName).fontSize(20)",
-            "      TextInput({ placeholder: '输入用户名', text: this.inputName })",
-            "        .onChange((val: string) => { this.inputName = val; })",
-            "      Row({ space: 10 }) {",
-            "        Button('保存用户名').onClick(() => this.saveUsername())",
-            "        Button('读取用户名').onClick(() => this.loadUsername())",
-            "        Button('清空用户名').onClick(() => this.clearUsername())",
-            "      }",
+            "    Column() {",
+            "      TextInput().onChange((v: string) => { this.name = v })",
+            "      Button('保存').onClick(() => { this.dp.putSync('username', this.name); this.dp.flush() })",
+            "      Button('读取').onClick(() => { this.show = this.dp.getSync('username', '') as string })",
+            "      Button('清空').onClick(() => { this.dp.deleteSync('username'); this.dp.flush(); this.show = '' })",
+            "      Text(this.show)",
             "    }",
-            "    .padding(20)",
             "  }",
             "}"
           ]
         }
       ],
       "blankTemplates": {
-        "easy": "import { {{0|preferences}} } from '{{1|@kit.ArkData}}';\nimport { common } from '@kit.AbilityKit';\n@Entry\n@Component\nstruct Index {\n  @State inputName: string = '';\n  @State savedName: string = '暂无数据';\n  private pref: preferences.Preferences | null = null;\n  {{2|aboutToAppear}}(): void {\n    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;\n    this.pref = preferences.{{3|getPreferencesSync}}(ctx, { name: 'user_store' });\n    this.loadUsername();\n  }\n  saveUsername(): void {\n    this.pref?.{{4|putSync}}('username', this.inputName);\n    this.pref?.{{5|flush}}();\n    this.savedName = this.inputName;\n  }\n  loadUsername(): void {\n    this.savedName = this.pref?.{{6|getSync}}('username', '暂无数据') as string;\n  }\n  clearUsername(): void {\n    this.pref?.{{7|deleteSync}}('username');\n    this.pref?.{{8|flush}}();\n    this.savedName = '暂无数据';\n  }\n  build() {\n    Column({ space: 14 }) {\n      Text('当前用户名：' + this.savedName).fontSize(20)\n      TextInput({ placeholder: '输入用户名', text: this.inputName }).onChange((v: string) => { this.inputName = v; })\n      Row({ space: 10 }) {\n        Button('保存用户名').onClick(() => this.saveUsername())\n        Button('读取用户名').onClick(() => this.loadUsername())\n        Button('清空用户名').onClick(() => this.clearUsername())\n      }\n    }.padding(20)\n  }\n}",
-        "hard": "import { preferences } from '{{0|@kit.ArkData}}';\nimport { common } from '@kit.AbilityKit';\n@Entry @Component struct Index {\n  @State inputName: string = '';\n  @State savedName: string = '暂无数据';\n  private pref: preferences.Preferences | null = null;\n  {{1|aboutToAppear()}} {\n    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;\n    this.pref = {{2|preferences.getPreferencesSync(ctx, { name: 'user_store' })}};\n    {{3|this.loadUsername()}};\n  }\n  saveUsername() {\n    {{4|this.pref?.putSync('username', this.inputName)}};\n    {{5|this.pref?.flush()}};\n    this.savedName = this.inputName;\n  }\n  loadUsername() {\n    this.savedName = {{6|this.pref?.getSync('username', '暂无数据')}} as string;\n  }\n  clearUsername() {\n    {{7|this.pref?.deleteSync('username')}};\n    {{8|this.pref?.flush()}};\n    this.savedName = '暂无数据';\n  }\n  build() {\n    Column({ space: 14 }) {\n      Text('当前用户名：' + this.savedName)\n      TextInput({ text: this.inputName }).onChange((v: string) => { this.inputName = v; })\n      Row({ space: 10 }) {\n        Button('保存用户名').onClick(() => this.saveUsername())\n        Button('读取用户名').onClick(() => this.loadUsername())\n        Button('清空用户名').onClick(() => this.clearUsername())\n      }\n    }\n  }\n}"
+        "easy": "import { {{0|preferences}} } from '{{1|@kit.ArkData}}'\n@Entry @Component struct Index {\n  @State name: string = ''\n  @State show: string = ''\n  dp!: preferences.Preferences\n  {{2|aboutToAppear}}() {\n    this.dp = preferences.{{3|getPreferencesSync}}(getContext(this), { name: 'store' })\n    this.show = this.dp.{{4|getSync}}('username', '') as string\n  }\n  build() {\n    Column() {\n      TextInput().onChange((v: string) => { this.name = v })\n      Button('保存').onClick(() => { this.dp.{{5|putSync}}('username', this.name); this.dp.{{6|flush}}() })\n      Button('读取').onClick(() => { this.show = this.dp.{{7|getSync}}('username', '') as string })\n      Button('清空').onClick(() => { this.dp.{{8|deleteSync}}('username'); this.dp.{{9|flush}}(); this.show = '' })\n      Text(this.show)\n    }\n  }\n}",
+        "hard": "import { preferences } from '{{0|@kit.ArkData}}'\n@Entry @Component struct Index {\n  @State name: string = ''\n  @State show: string = ''\n  dp!: preferences.Preferences\n  {{1|aboutToAppear()}} {\n    this.dp = {{2|preferences.getPreferencesSync(getContext(this), { name: 'store' })}}\n    this.show = {{3|this.dp.getSync('username', '')}} as string\n  }\n  build() {\n    Column() {\n      TextInput().onChange((v: string) => { this.name = v })\n      Button('保存').onClick(() => { {{4|this.dp.putSync('username', this.name)}}; {{5|this.dp.flush()}} })\n      Button('读取').onClick(() => { this.show = {{6|this.dp.getSync('username', '')}} as string })\n      Button('清空').onClick(() => { {{7|this.dp.deleteSync('username')}}; {{8|this.dp.flush()}}; this.show = '' })\n      Text(this.show)\n    }\n  }\n}"
       },
       "blankAlts": {
         "easy": {
@@ -430,55 +383,58 @@
             "getPreferences"
           ],
           "4": [
-            "putSync",
-            "put"
-          ],
-          "5": [
-            "flush",
-            "flushSync"
-          ],
-          "6": [
             "getSync",
             "get"
           ],
+          "5": [
+            "putSync",
+            "put"
+          ],
+          "6": [
+            "flush",
+            "flushSync"
+          ],
           "7": [
+            "getSync",
+            "get"
+          ],
+          "8": [
             "deleteSync",
             "delete"
           ],
-          "8": [
+          "9": [
             "flush",
             "flushSync"
           ]
         },
         "hard": {
           "2": [
-            "preferences.getPreferencesSync(ctx, { name: 'user_store' })",
-            "preferences.getPreferencesSync(ctx,{name:\"user_store\"})"
+            "preferences.getPreferencesSync(getContext(this), { name: 'store' })",
+            "preferences.getPreferencesSync(getContext(this),{name:\"store\"})"
+          ],
+          "3": [
+            "this.dp.getSync('username', '')",
+            "this.dp.getSync(\"username\", \"\")"
           ],
           "4": [
-            "this.pref?.putSync('username', this.inputName)",
-            "this.pref.putSync(\"username\", this.inputName)",
-            "this.pref.putSync('username', this.inputName)"
+            "this.dp.putSync('username', this.name)",
+            "this.dp.putSync(\"username\", this.name)"
           ],
           "5": [
-            "this.pref?.flush()",
-            "this.pref.flush()",
-            "this.pref?.flushSync()"
+            "this.dp.flush()",
+            "this.dp.flushSync()"
           ],
           "6": [
-            "this.pref?.getSync('username', '暂无数据')",
-            "this.pref.getSync(\"username\", \"暂无数据\")",
-            "this.pref.getSync('username', '暂无数据')"
+            "this.dp.getSync('username', '')",
+            "this.dp.getSync(\"username\", \"\")"
           ],
           "7": [
-            "this.pref?.deleteSync('username')",
-            "this.pref.deleteSync(\"username\")",
-            "this.pref.deleteSync('username')"
+            "this.dp.deleteSync('username')",
+            "this.dp.deleteSync(\"username\")"
           ],
           "8": [
-            "this.pref?.flush()",
-            "this.pref.flush()",
-            "this.pref?.flushSync()"
+            "this.dp.flush()",
+            "this.dp.flushSync()"
           ]
         }
       }
@@ -488,7 +444,7 @@
       "title": "大题 4：WebSocket 简易聊天客户端",
       "tag": "A卷编程4 · 5分必拿",
       "requirement": "基于讲义 WebSocket 案例，编写鸿蒙页面，实现：输入框发送文本、文本框展示服务端返回带时间戳的消息，监听 open/message/close/error 四个事件，页面销毁关闭连接。",
-      "mnemonic": "导包 NetworkKit，create 建实例；appear 绑四件再 connect，message 拼时间，点击 send 发出去，disappear 调 close！",
+      "mnemonic": "导包 NetworkKit，create 建 ws；appear 绑四件再 connect，message 拼时间，send 发出去，disappear 调 close！",
       "rubric": [
         {
           "id": "r1",
@@ -539,78 +495,61 @@
       ],
       "blocks": [
         {
-          "title": "① 导入 NetworkKit 与创建 WebSocket 实例",
-          "note": "webSocket 来自 @kit.NetworkKit，用 webSocket.createWebSocket() 创建连接对象。",
+          "title": "① 导包 + 创建 WebSocket 实例（8 行）",
+          "note": "直接用 webSocket.createWebSocket() 初始化成员 ws，省去类型标注。",
           "lines": [
-            "import { webSocket } from '@kit.NetworkKit';",
+            "import { webSocket } from '@kit.NetworkKit'",
             "",
             "@Entry",
             "@Component",
             "struct Index {",
-            "  @State inputMsg: string = '';",
-            "  @State chatLog: string = '';",
-            "  private ws: webSocket.WebSocket = webSocket.createWebSocket();"
+            "  @State msg: string = ''",
+            "  @State log: string = ''",
+            "  ws = webSocket.createWebSocket()"
           ]
         },
         {
-          "title": "② aboutToAppear 注册四个事件监听并 connect",
-          "note": "先绑 open / message / close / error，再调 connect()。message 收到服务端数据后用 new Date().toLocaleTimeString() 拼时间戳追加到 chatLog。",
+          "title": "② aboutToAppear 绑 4 事件再 connect（9 行）",
+          "note": "open / message / close / error 四事件各一行，message 里用 new Date().toLocaleTimeString() 拼时间戳，最后 connect。",
           "lines": [
-            "  aboutToAppear(): void {",
-            "    this.ws.on('open', () => {",
-            "      this.chatLog += '[系统] 已连接服务器\\n';",
-            "    });",
-            "    this.ws.on('message', (err, value) => {",
-            "      if (!err) {",
-            "        const time = new Date().toLocaleTimeString();",
-            "        this.chatLog += `[${time}] 服务端：${value}\\n`;",
-            "      }",
-            "    });",
-            "    this.ws.on('close', () => {",
-            "      this.chatLog += '[系统] 连接已关闭\\n';",
-            "    });",
-            "    this.ws.on('error', (err) => {",
-            "      this.chatLog += `[错误] ${JSON.stringify(err)}\\n`;",
-            "    });",
-            "    this.ws.connect('ws://127.0.0.1:8080/chat');",
+            "  aboutToAppear() {",
+            "    this.ws.on('open', () => { this.log += '已连接\\n' })",
+            "    this.ws.on('message', (err, val) => {",
+            "      if (!err) this.log += `[${new Date().toLocaleTimeString()}] ${val}\\n`",
+            "    })",
+            "    this.ws.on('close', () => { this.log += '已关闭\\n' })",
+            "    this.ws.on('error', () => { this.log += '连接错误\\n' })",
+            "    this.ws.connect('ws://127.0.0.1:8080/chat')",
             "  }"
           ]
         },
         {
-          "title": "③ aboutToDisappear 页面销毁关闭连接",
-          "note": "页面销毁生命周期 aboutToDisappear() 中必须调用 this.ws.close() 释放长连接。",
+          "title": "③ aboutToDisappear 销毁断开连接（3 行）",
+          "note": "页面销毁自动调 this.ws.close() 关闭长连接。",
           "lines": [
-            "  aboutToDisappear(): void {",
-            "    this.ws.close();",
+            "  aboutToDisappear() {",
+            "    this.ws.close()",
             "  }"
           ]
         },
         {
-          "title": "④ build() 展示消息框与发送栏",
-          "note": "Text 展示 chatLog；Row 内放 TextInput 与 Button，点击调用 this.ws.send(this.inputMsg)。",
+          "title": "④ build() 极简发送与展示（7 行）",
+          "note": "TextInput 同步输入，Button 发送 this.ws.send(this.msg)，Text 展示消息记录。",
           "lines": [
             "  build() {",
-            "    Column({ space: 12 }) {",
-            "      Text(this.chatLog)",
-            "        .width('100%').height(260).padding(10).backgroundColor('#F5F5F5')",
-            "      Row({ space: 8 }) {",
-            "        TextInput({ placeholder: '输入消息', text: this.inputMsg })",
-            "          .layoutWeight(1)",
-            "          .onChange((val: string) => { this.inputMsg = val; })",
-            "        Button('发送').onClick(() => {",
-            "          this.ws.send(this.inputMsg);",
-            "          this.inputMsg = '';",
-            "        })",
-            "      }",
-            "    }.padding(16)",
+            "    Column() {",
+            "      TextInput().onChange((v: string) => { this.msg = v })",
+            "      Button('发送').onClick(() => { this.ws.send(this.msg) })",
+            "      Text(this.log)",
+            "    }",
             "  }",
             "}"
           ]
         }
       ],
       "blankTemplates": {
-        "easy": "import { {{0|webSocket}} } from '{{1|@kit.NetworkKit}}';\n@Entry @Component struct Index {\n  @State inputMsg: string = '';\n  @State chatLog: string = '';\n  private ws = webSocket.{{2|createWebSocket}}();\n  {{3|aboutToAppear}}(): void {\n    this.ws.on('{{4|open}}', () => { this.chatLog += '[系统] 已连接\\n'; });\n    this.ws.on('{{5|message}}', (err, value) => {\n      if (!err) {\n        const time = new Date().{{6|toLocaleTimeString}}();\n        this.chatLog += `[${time}] ${value}\\n`;\n      }\n    });\n    this.ws.on('{{7|close}}', () => { this.chatLog += '[系统] 已关闭\\n'; });\n    this.ws.on('{{8|error}}', (err) => { this.chatLog += `[错误] ${err}\\n`; });\n    this.ws.{{9|connect}}('ws://127.0.0.1:8080/chat');\n  }\n  {{10|aboutToDisappear}}(): void {\n    this.ws.{{11|close}}();\n  }\n  build() {\n    Column({ space: 12 }) {\n      Text(this.chatLog)\n      Row({ space: 8 }) {\n        TextInput({ text: this.inputMsg }).onChange((v: string) => { this.inputMsg = v; })\n        Button('发送').onClick(() => { this.ws.{{12|send}}(this.inputMsg); })\n      }\n    }\n  }\n}",
-        "hard": "import { webSocket } from '{{0|@kit.NetworkKit}}';\n@Entry @Component struct Index {\n  @State inputMsg: string = '';\n  @State chatLog: string = '';\n  private ws = {{1|webSocket.createWebSocket()}};\n  {{2|aboutToAppear()}} {\n    {{3|this.ws.on('open', () => { this.chatLog += '[系统] 已连接\\n'; })}};\n    this.ws.on('message', (err, value) => {\n      if (!err) {\n        const time = {{4|new Date().toLocaleTimeString()}};\n        this.chatLog += `[${time}] ${value}\\n`;\n      }\n    });\n    this.ws.on('close', () => {});\n    this.ws.on('error', () => {});\n    {{5|this.ws.connect('ws://127.0.0.1:8080/chat')}};\n  }\n  {{6|aboutToDisappear()}} {\n    {{7|this.ws.close()}};\n  }\n  build() {\n    Column({ space: 12 }) {\n      Text(this.chatLog)\n      Row({ space: 8 }) {\n        TextInput({ text: this.inputMsg }).onChange((v: string) => { this.inputMsg = v; })\n        Button('发送').onClick(() => { {{8|this.ws.send(this.inputMsg)}}; })\n      }\n    }\n  }\n}"
+        "easy": "import { {{0|webSocket}} } from '{{1|@kit.NetworkKit}}'\n@Entry @Component struct Index {\n  @State msg: string = ''\n  @State log: string = ''\n  ws = webSocket.{{2|createWebSocket}}()\n  {{3|aboutToAppear}}() {\n    this.ws.on('{{4|open}}', () => { this.log += '已连接\\n' })\n    this.ws.on('{{5|message}}', (err, val) => {\n      if (!err) this.log += `[${new Date().{{6|toLocaleTimeString}}()}] ${val}\\n`\n    })\n    this.ws.on('{{7|close}}', () => { this.log += '已关闭\\n' })\n    this.ws.on('{{8|error}}', () => { this.log += '连接错误\\n' })\n    this.ws.{{9|connect}}('ws://127.0.0.1:8080/chat')\n  }\n  {{10|aboutToDisappear}}() {\n    this.ws.{{11|close}}()\n  }\n  build() {\n    Column() {\n      TextInput().onChange((v: string) => { this.msg = v })\n      Button('发送').onClick(() => { this.ws.{{12|send}}(this.msg) })\n      Text(this.log)\n    }\n  }\n}",
+        "hard": "import { webSocket } from '{{0|@kit.NetworkKit}}'\n@Entry @Component struct Index {\n  @State msg: string = ''\n  @State log: string = ''\n  ws = {{1|webSocket.createWebSocket()}}\n  {{2|aboutToAppear()}} {\n    {{3|this.ws.on('open', () => { this.log += '已连接\\n' })}}\n    this.ws.on('message', (err, val) => {\n      if (!err) this.log += `[${{{4|new Date().toLocaleTimeString()}}}] ${val}\\n`\n    })\n    this.ws.on('close', () => { this.log += '已关闭\\n' })\n    this.ws.on('error', () => { this.log += '连接错误\\n' })\n    {{5|this.ws.connect('ws://127.0.0.1:8080/chat')}}\n  }\n  {{6|aboutToDisappear()}} {\n    {{7|this.ws.close()}}\n  }\n  build() {\n    Column() {\n      TextInput().onChange((v: string) => { this.msg = v })\n      Button('发送').onClick(() => { {{8|this.ws.send(this.msg)}} })\n      Text(this.log)\n    }\n  }\n}"
       },
       "blankAlts": {
         "easy": {
@@ -622,7 +561,7 @@
         },
         "hard": {
           "3": [
-            "this.ws.on('open', () => { this.chatLog += '[系统] 已连接\\n'; })",
+            "this.ws.on('open', () => { this.log += '已连接\\n' })",
             "this.ws.on('open', () => {})"
           ],
           "5": [
