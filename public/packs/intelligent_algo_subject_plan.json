@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 4,
+  "subject": {
+    "id": "ia_2026",
+    "name": "智能算法期末",
+    "color": "#7C3AED",
+    "dailyHours": 1.5,
+    "examDate": "2026-12-29",
+    "description": "12/20–12/29 下午期末 9 天逐日冲刺计划（含 9 大考点、每日刷题/手算/简答任务与考前清单）"
+  },
+  "chapters": [
+    {
+      "id": "ia_base",
+      "name": "AI 概述与综合论述",
+      "sortOrder": 1
+    },
+    {
+      "id": "ia_opt",
+      "name": "优化概论 / 禁忌搜索 TS / 蚁群 ACO",
+      "sortOrder": 2
+    },
+    {
+      "id": "ia_sa",
+      "name": "模拟退火算法（SA · 必考）",
+      "sortOrder": 3
+    },
+    {
+      "id": "ia_ga",
+      "name": "遗传算法（GA · 必考）",
+      "sortOrder": 4
+    },
+    {
+      "id": "ia_pso",
+      "name": "粒子群优化（PSO · 必考）",
+      "sortOrder": 5
+    },
+    {
+      "id": "ia_ann",
+      "name": "人工神经网络 ANN 与 MLP（必考）",
+      "sortOrder": 6
+    },
+    {
+      "id": "ia_cnn",
+      "name": "卷积神经网络 CNN（重框必考计算）",
+      "sortOrder": 7
+    },
+    {
+      "id": "ia_rnn",
+      "name": "RNN / LSTM / GRU（重框必考简答）",
+      "sortOrder": 8
+    },
+    {
+      "id": "ia_es",
+      "name": "专家系统 ES 与 MoE（必考）",
+      "sortOrder": 9
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ia_2026:2026-12-20",
+      "subjectId": "ia_2026",
+      "date": "2026-12-20",
+      "weekday": "周日",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "基础与概念热身",
+      "chapterId": "ia_base",
+      "kind": "study",
+      "main": "热身拿下：`AI 概述与综合` + `禁忌搜索 TS / 蚁群 ACO / 优化概论`（共 11 题）",
+      "catchup": "",
+      "review": "核对书上 14 大考点清单与必考红标",
+      "homework": "刷完这两组选择/判断/填空；记住 Artificial Intelligence 拼写、三大流派、TS 禁忌表/藐视准则、ACO 正反馈",
+      "tip": "TS 只考概念，记住“禁忌表防循环 + 藐视准则破禁忌”即可"
+    },
+    {
+      "id": "ia_2026:2026-12-21",
+      "subjectId": "ia_2026",
+      "date": "2026-12-21",
+      "weekday": "周一",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "三大优化算法（1/2）",
+      "chapterId": "ia_sa",
+      "kind": "study",
+      "main": "主攻：`模拟退火算法（SA）` 全部 13 题（含原卷 55 计算 + 原卷 59 简答）",
+      "catchup": "",
+      "review": "抽查昨日 Artificial Intelligence 拼写与 TS 两句话",
+      "homework": "纸上完整手写原卷 55（Δ=11, P≈0.8958, rand=0.2 接受, T_new=90）；背原卷 59 SA 流程（4 分）",
+      "tip": "注意计算题直接给答案 0 分！SA 温度越低接受差解概率越低"
+    },
+    {
+      "id": "ia_2026:2026-12-22",
+      "subjectId": "ia_2026",
+      "date": "2026-12-22",
+      "weekday": "周二",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "三大优化算法（2/2）",
+      "chapterId": "ia_ga",
+      "kind": "study",
+      "main": "主攻：`遗传算法（GA）` + `粒子群（PSO）` 全部 21 题（原卷 52/54/56/58/60）",
+      "catchup": "",
+      "review": "5 分钟口述昨日 SA 流程与 Metropolis 准则",
+      "homework": "纸上手写原卷 54 轮盘赌（0.2/0.3/0.5）与原卷 56 PSO 更新（3.4 / 6.4）；背 GA(6分) 与 PSO(5分) 流程",
+      "tip": "原卷 52 题（w 大 → 全局搜索强）占 5 分！PSO 适用连续优化而非离散优化"
+    },
+    {
+      "id": "ia_2026:2026-12-23",
+      "subjectId": "ia_2026",
+      "date": "2026-12-23",
+      "weekday": "周三",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "深度学习与参数计算（1/3）",
+      "chapterId": "ia_ann",
+      "kind": "study",
+      "main": "主攻：`ANN / MLP` 全部 14 题（含专讲图 2、3、4 三道参数量计算）",
+      "catchup": "",
+      "review": "快速复盘 GA / SA / PSO 三句流程口诀",
+      "homework": "独立手算专讲图 2(1,051,651)、图 3(20,100)、图 4(242,762)；熟记 Sigmoid/ReLU、隐藏层+激活层、SGD vs Adam",
+      "tip": "三分类输出节点=3；28×28 展平=784；审清题目“有无偏置”"
+    },
+    {
+      "id": "ia_2026:2026-12-24",
+      "subjectId": "ia_2026",
+      "date": "2026-12-24",
+      "weekday": "周四",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "深度学习与参数计算（2/3）",
+      "chapterId": "ia_cnn",
+      "kind": "study",
+      "main": "主攻：`卷积神经网络（CNN）` 全部 11 题（书上重框必考计算）",
+      "catchup": "",
+      "review": "默写 MLP 含偏置公式 Σ(n_in+1)×n_out",
+      "homework": "默写 O=⌊(n+2p-k)/s⌋+1 与卷积参数公式；手算专讲图 6(32×32×16、16×16×16、4640) 与图 7(11/72≈15.28%)",
+      "tip": "卷积核是奇×奇；池化是下采样不改通道数；Conv2 的 C_in 是上一层输出 16"
+    },
+    {
+      "id": "ia_2026:2026-12-25",
+      "subjectId": "ia_2026",
+      "date": "2026-12-25",
+      "weekday": "周五",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "深度学习与参数计算（3/3）",
+      "chapterId": "ia_rnn",
+      "kind": "study",
+      "main": "主攻：`RNN / LSTM / GRU` 全部 9 题（书上重框必考简答 + 专讲图 1、5）",
+      "catchup": "",
+      "review": "默写 CNN 输出尺寸公式与 1×1 卷积降维作用",
+      "homework": "手算专讲图 1(3H(D+H) vs 4H(D+H)) 与图 5(Ct=3.65, ht=0.61876)；挖空/默写 LSTM 动机三门前反向与 GRU 区别",
+      "tip": "LSTM 反向传播靠 Ct 的加性路径缓解梯度消失；GRU 少 1 门 1 状态、少 25% 参数"
+    },
+    {
+      "id": "ia_2026:2026-12-26",
+      "subjectId": "ia_2026",
+      "date": "2026-12-26",
+      "weekday": "周六",
+      "month": "2026-12",
+      "phase": 1,
+      "phaseName": "专题逐个击破",
+      "subphase": "专家系统 + 客观题扫尾",
+      "chapterId": "ia_es",
+      "kind": "study",
+      "main": "主攻：`专家系统（ES）与 MoE` 11 题 + 刷完原卷 40-53 全部填空与 8 道判断",
+      "catchup": "",
+      "review": "复盘 LSTM 三门职责与前向公式",
+      "homework": "在题库集中刷完原卷 40-53 填空 + 笔记本 8 道判断（7 错 1 对）；熟记 DENDRAL、正反向推理、解释器、MoE",
+      "tip": "ES 解释器解释的是系统结论与推理过程，不是用户输入；ES 可处理不确定与模糊数据"
+    },
+    {
+      "id": "ia_2026:2026-12-27",
+      "subjectId": "ia_2026",
+      "date": "2026-12-27",
+      "weekday": "周日",
+      "month": "2026-12",
+      "phase": 2,
+      "phaseName": "整卷模拟与规范书写",
+      "subphase": "模考 + 10 道计算手写",
+      "chapterId": "ia_cnn",
+      "kind": "exam",
+      "main": "整卷冲刺：`原题模拟 2 套 + 综合模拟 1 套` & 10 道计算题纸上全流程手写",
+      "catchup": "",
+      "review": "清空单选/判断错题本所有错题",
+      "homework": "10 道计算题盖住答案在草稿纸完整写出“公式 + 代入 + 结论”，逐题核对数字",
+      "tip": "考场切记：直接给答案分数为 0，每题先写公式再代数字！"
+    },
+    {
+      "id": "ia_2026:2026-12-28",
+      "subjectId": "ia_2026",
+      "date": "2026-12-28",
+      "weekday": "周一",
+      "month": "2026-12",
+      "phase": 2,
+      "phaseName": "整卷模拟与规范书写",
+      "subphase": "8 道简答默写总攻",
+      "chapterId": "ia_rnn",
+      "kind": "review",
+      "main": "大题总攻：`8 道必背简答` 遮罩/采分点自测通关 + 错题二刷",
+      "catchup": "",
+      "review": "二刷所有标记易错和错题本题目",
+      "homework": "在「✍️ 简答」逐题完成关键词挖空与采分点默写；手机 App 碎片时间过 12 道大题口诀",
+      "tip": "重点保底：GA/SA/PSO 流程(15分) + LSTM 动机架构前反向 + LSTM vs GRU + ES/MoE"
+    },
+    {
+      "id": "ia_2026:2026-12-29",
+      "subjectId": "ia_2026",
+      "date": "2026-12-29",
+      "weekday": "周二",
+      "month": "2026-12",
+      "phase": 2,
+      "phaseName": "考前最终速览",
+      "subphase": "12/29 下午正式考试",
+      "chapterId": "ia_base",
+      "kind": "exam",
+      "main": "**考前 30 分钟速览（下午考试）**：只看「📌 考前速记」4 张核心表，不做新题",
+      "catchup": "",
+      "review": "扫一遍核心公式表 + 8 道判断避坑表 + 8 句简答口诀",
+      "homework": "确认带齐证件与文具，考前最后看一眼 Artificial Intelligence 拼写",
+      "tip": "稳住心态，计算题写全步骤，简答题按采分点分条作答！"
+    }
+  ],
+  "exams": [
+    {
+      "id": "ia_mock_1",
+      "name": "智能算法考前全真模拟抽测",
+      "scheduledDate": "2026-12-27",
+      "maxScore": 100
+    },
+    {
+      "id": "ia_final_2026",
+      "name": "智能算法期末正式考试（下午）",
+      "scheduledDate": "2026-12-29",
+      "maxScore": 100
+    }
+  ],
+  "checklists": [
+    {
+      "id": "ia_chk_calc_1",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 1：遗传算法轮盘赌选择概率",
+      "note": "原卷 54 · 计算题 (3分)"
+    },
+    {
+      "id": "ia_chk_calc_2",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 2：模拟退火（SA）Metropolis 准则与降温",
+      "note": "原卷 55 · 计算题 (4分)"
+    },
+    {
+      "id": "ia_chk_calc_3",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 3：粒子群（PSO）速度与位置更新",
+      "note": "原卷 56 · 计算题 (2分)"
+    },
+    {
+      "id": "ia_chk_calc_4",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 4：GRU 与 LSTM 内部权重矩阵总参数量",
+      "note": "专讲图 1 · 参数量对比"
+    },
+    {
+      "id": "ia_chk_calc_5",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 5：三分类 NLP MLP 网络总参数量（含偏置）",
+      "note": "专讲图 2 · MLP 参数量"
+    },
+    {
+      "id": "ia_chk_calc_6",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 6：三层回归 MLP 总参数量（无偏置）",
+      "note": "专讲图 3 · MLP 参数量"
+    },
+    {
+      "id": "ia_chk_calc_7",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 7：28×28 图像展平深层 MLP 总参数量",
+      "note": "专讲图 4 · 深层 MLP"
+    },
+    {
+      "id": "ia_chk_calc_8",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 8：LSTM 单步状态更新（Ct 与 ht 计算）",
+      "note": "专讲图 5 · LSTM 标量前向"
+    },
+    {
+      "id": "ia_chk_calc_9",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 9：CNN 特征图输出尺寸与卷积层参数量",
+      "note": "专讲图 6 · CNN 尺寸与参数"
+    },
+    {
+      "id": "ia_chk_calc_10",
+      "batch": "必考计算题纸上手写（10 题）",
+      "name": "计算 10：直接 3×3 与 1×1 降维瓶颈结构参数量对比",
+      "note": "专讲图 7 · 1×1 卷积降维"
+    },
+    {
+      "id": "ia_chk_sa_1",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 1：遗传算法（GA）的基本流程是什么？",
+      "note": "原卷 58 · 简答题 (6分)"
+    },
+    {
+      "id": "ia_chk_sa_2",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 2：模拟退火算法（SA）的基本流程是什么？",
+      "note": "原卷 59 · 简答题 (4分)"
+    },
+    {
+      "id": "ia_chk_sa_3",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 3：粒子群算法（PSO）的基本流程是什么？",
+      "note": "原卷 60 · 简答题 (5分)"
+    },
+    {
+      "id": "ia_chk_sa_4",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 4：LSTM 的提出动机、架构、三门及前/反向传播",
+      "note": "书上重框加重 · 必背简答"
+    },
+    {
+      "id": "ia_chk_sa_5",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 5：简述 LSTM 单元与 GRU 的区别",
+      "note": "考点 11-12 + 作业原题 · 必背对比"
+    },
+    {
+      "id": "ia_chk_sa_6",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 6：经典专家系统（ES）与混合专家系统（MoE）对比",
+      "note": "考点 13 · 老师加重必考"
+    },
+    {
+      "id": "ia_chk_sa_7",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 7：人工智能、机器学习、深度学习三者的关系",
+      "note": "考点 14 · 必背概念关系"
+    },
+    {
+      "id": "ia_chk_sa_8",
+      "batch": "必背简答题默写通关（8 题）",
+      "name": "简答 8：人脸识别应用原理 + 对人工智能的看法与优缺点",
+      "note": "原卷 57 (4分) + 考点 14"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ia_f1",
+      "chapterId": "ia_cnn",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "CNN 输出特征图尺寸公式",
+      "prompt": "输入边长 n、卷积核 k、填充 p、步长 s，输出特征图边长 O = ？",
+      "answer": "O = ⌊(n + 2p - k) / s⌋ + 1",
+      "condition": "池化层一般 p=0 且不改变通道数；卷积输出通道数 = 卷积核个数 C_out",
+      "pitfall": "不要漏掉 2p 的 2，也不要忘记最后 +1"
+    },
+    {
+      "id": "ia_f2",
+      "chapterId": "ia_cnn",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "CNN 卷积层参数量公式",
+      "prompt": "输入通道 C_in、输出通道 C_out、卷积核 k×k（含偏置），参数量 = ？",
+      "answer": "(k × k × C_in + 1) × C_out",
+      "condition": "无偏置时去掉 +1",
+      "pitfall": "算 Conv2 时 C_in 是上一层输出通道数，不是原图 3 通道"
+    },
+    {
+      "id": "ia_f3",
+      "chapterId": "ia_ann",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "MLP 全连接层参数量公式",
+      "prompt": "单层全连接 n_in → n_out（含偏置 / 无偏置）参数量 = ？",
+      "answer": "含偏置：(n_in + 1) × n_out；无偏置：n_in × n_out",
+      "condition": "图像输入需先展平（如 28×28 = 784）；N 分类输出层节点数为 N",
+      "pitfall": "输入层不计偏置，仅隐藏层和输出层有偏置"
+    },
+    {
+      "id": "ia_f4",
+      "chapterId": "ia_rnn",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "GRU vs LSTM 权重参数量（无偏置）",
+      "prompt": "输入维度 D、隐藏层维度 H，不计偏置下 GRU 与 LSTM 内部权重参数量分别是？",
+      "answer": "GRU：3H(D + H) = 3(DH + H²)；LSTM：4H(D + H) = 4(DH + H²)",
+      "condition": "GRU 3 组线性变换，LSTM 4 组线性变换",
+      "pitfall": "同维度下 GRU 参数量比 LSTM 少 25%（3:4）"
+    },
+    {
+      "id": "ia_f5",
+      "chapterId": "ia_sa",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "模拟退火 Metropolis 准则与降温",
+      "prompt": "最小化问题 Δ = f(x_new) - f(x_cur) > 0 时接受概率 P 与指数降温公式？",
+      "answer": "P = exp(-Δ / T)，当 rand < P 时接受新解；T_new = α · T",
+      "condition": "若 Δ ≤ 0 则直接以概率 1 接受",
+      "pitfall": "温度 T 越低，接受差解概率越低（T→0 时 P→0）"
+    },
+    {
+      "id": "ia_f6",
+      "chapterId": "ia_pso",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "粒子群 PSO 速度与位置更新",
+      "prompt": "已知 X, V, pbest, gbest, w, c1, c2, r1, r2，写出 V_new 与 X_new 公式？",
+      "answer": "V_new = w·V + c1·r1·(pbest - X) + c2·r2·(gbest - X)；X_new = X + V_new",
+      "condition": "w 大 → 全局搜索强（原卷 52 题占 5 分）；c1 过大易早熟收敛",
+      "pitfall": "算 X_new 时必须加新速度 V_new，不要误加旧速度 V"
+    },
+    {
+      "id": "ia_f7",
+      "chapterId": "ia_ga",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "遗传算法轮盘赌选择概率",
+      "prompt": "轮盘赌选择法中，个体 i 被选中的概率公式与适应度要求？",
+      "answer": "P(i) = f_i / Σf_j（与适应度成正比，要求适应度非负）",
+      "condition": "三大基本遗传算子：选择、交叉、变异（变异用于保持物种多样性）",
+      "pitfall": "计算题必须写出公式和计算过程，直接给答案分数为 0"
+    },
+    {
+      "id": "ia_f8",
+      "chapterId": "ia_opt",
+      "cardType": "formula",
+      "unlockDate": "2026-12-20",
+      "title": "禁忌搜索 TS 两大核心概念",
+      "prompt": "禁忌搜索（TS）中的禁忌表与藐视准则分别起什么作用？",
+      "answer": "禁忌表：记录近期已访问解/移动，防止局部搜索陷入死循环；藐视准则：若被禁忌解优于全局最优则破格接受",
+      "condition": "属于局部搜索类概念考点",
+      "pitfall": "不要和 SA 的 Metropolis 准则混淆"
+    }
+  ],
+  "chapterGuides": {
+    "ia_base": {
+      "summary": "牢记 Artificial Intelligence 拼写、AI 三大流派、Token/AGI 与 AI⊃ML⊃DL 关系。",
+      "archetypes": [],
+      "recallPrompts": [
+        "Artificial Intelligence 怎么拼写？",
+        "AI 三大流派是哪三个？"
+      ]
+    },
+    "ia_opt": {
+      "summary": "区分局部搜索(SA/TS)、生物演化(GA)、群体优化(PSO/ACO)；记住 TS 禁忌表与藐视准则。",
+      "archetypes": [],
+      "recallPrompts": [
+        "TS 禁忌表和藐视准则各起什么作用？"
+      ]
+    },
+    "ia_sa": {
+      "summary": "必考计算(原卷55) + 流程简答(原卷59) + 初始温度/降温/Metropolis 客观题。",
+      "archetypes": [],
+      "recallPrompts": [
+        "最小化问题 Δ>0 时 Metropolis 概率怎么算？"
+      ]
+    },
+    "ia_ga": {
+      "summary": "必考轮盘赌计算(原卷54) + 6分流程简答(原卷58) + 选择/交叉/变异算子作用。",
+      "archetypes": [],
+      "recallPrompts": [
+        "变异算子的主要作用是什么？"
+      ]
+    },
+    "ia_pso": {
+      "summary": "必考更新计算(原卷56) + 5分填空(原卷52 w大→全局强) + 5分流程简答(原卷60)。",
+      "archetypes": [],
+      "recallPrompts": [
+        "PSO 更适合连续优化还是离散优化？"
+      ]
+    },
+    "ia_ann": {
+      "summary": "掌握 MLP 三道参数量计算、隐藏层+激活层、损失函数、反向传播与 SGD vs Adam。",
+      "archetypes": [],
+      "recallPrompts": [
+        "28×28 灰度图展平是多少维？"
+      ]
+    },
+    "ia_cnn": {
+      "summary": "书上重框必考计算：输出尺寸公式、卷积参数量、1×1 降维对比、卷积核奇×奇、池化下采样。",
+      "archetypes": [],
+      "recallPrompts": [
+        "3×3 核、s=1、p=1 时特征图尺寸怎么变？"
+      ]
+    },
+    "ia_rnn": {
+      "summary": "书上重框必考简答：LSTM 动机、三门、前向与反向传播，及 LSTM vs GRU 区别和参数量。",
+      "archetypes": [],
+      "recallPrompts": [
+        "为什么 LSTM 能缓解普通 RNN 梯度消失？"
+      ]
+    },
+    "ia_es": {
+      "summary": "掌握经典 ES 架构(知识库/推理机/解释器/DENDRAL)、正反向推理、与现代 MoE 门控+稀疏激活。",
+      "archetypes": [],
+      "recallPrompts": [
+        "ES 解释器解释的是用户输入还是系统结论？"
+      ]
+    }
+  }
+}
