@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-20",
   "packs": [
     {
       "id": "harmonyos-2026",
@@ -20,14 +20,14 @@
       "id": "intelligent-algo-2026",
       "name": "智能算法期末冲刺",
       "shortName": "智能算法",
-      "version": "1.1.0",
-      "description": "按9大考点归类 + 14大划定考点(含书上重框必考) + 笔记本28道选择判断 + 原卷40-53填空 + 10道计算与8道简答",
+      "version": "1.2.0",
+      "description": "含12/20-12/29九天冲刺计划 + 9大考点归类 + 14考点 + 笔记本28题 + 原卷40-53填空 + 10计算8简答",
       "url": "https://raw.githubusercontent.com/ryouhiyou/kaoyan-study-app/main/public/packs/intelligent_algo_pack.json",
       "stats": {
         "bigQuestions": 12,
         "mcqs": 46,
         "fills": 25,
-        "cheatSheets": 4
+        "cheatSheets": 5
       }
     }
   ]
